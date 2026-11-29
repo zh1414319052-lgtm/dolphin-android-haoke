@@ -57,6 +57,16 @@
         app:showAsAction="never"/>
 
     <item
+        android:id="@+id/menu_haoke_theme_mode"
+        android:title="@string/haoke_theme_mode_menu"
+        app:showAsAction="never"/>
+
+    <item
+        android:id="@+id/menu_check_haoke_updates"
+        android:title="@string/haoke_update_check_action"
+        app:showAsAction="never"/>
+
+    <item
         android:id="@+id/menu_about"
         android:title="@string/grid_menu_about"
         app:showAsAction="never"/>

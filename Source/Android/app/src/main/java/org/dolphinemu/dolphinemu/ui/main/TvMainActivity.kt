@@ -37,8 +37,15 @@ import org.dolphinemu.dolphinemu.utils.PermissionsHandler
 import org.dolphinemu.dolphinemu.utils.StartupHandler
 import org.dolphinemu.dolphinemu.utils.TvUtil
 import org.dolphinemu.dolphinemu.viewholders.TvGameViewHolder
+import android.content.Context
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 class TvMainActivity : FragmentActivity(), MainView, OnRefreshListener {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private val presenter = MainPresenter(this, this)
 
     private var swipeRefresh: SwipeRefreshLayout? = null

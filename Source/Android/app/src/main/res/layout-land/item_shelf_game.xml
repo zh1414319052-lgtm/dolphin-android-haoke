@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 浩科5 横屏掌机收藏台单款 2.5D 实体光盘盒项 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingHorizontal="6dp"
+    android:paddingVertical="2dp">
+
+    <LinearLayout
+        android:id="@+id/shelf_case_frame"
+        android:layout_width="126dp"
+        android:layout_height="168dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_console_disc_case"
+        android:clipChildren="true"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="4dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:id="@+id/shelf_case_spine"
+            android:layout_width="match_parent"
+            android:layout_height="18dp"
+            android:background="@color/haoke_console_card_top"
+            android:gravity="center_vertical|end"
+            android:orientation="horizontal"
+            android:paddingHorizontal="7dp">
+
+            <View
+                android:id="@+id/shelf_case_spine_bar"
+                android:layout_width="0dp"
+                android:layout_height="2dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@color/haoke_console_wii_cyan" />
+
+            <TextView
+                android:id="@+id/shelf_case_spine_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/haoke_console_muted"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="Wii" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/haoke_console_recess_bottom">
+
+            <ImageView
+                android:id="@+id/image_shelf_cover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:id="@+id/shelf_cover_fallback"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_console_btn_primary"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="10dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:alpha="0.88"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_dolphin_silhouette"
+                    app:tint="#FFFFFFFF" />
+
+                <TextView
+                    android:id="@+id/text_shelf_fallback_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="3"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    tools:text="塞尔达传说" />
+
+                <TextView
+                    android:id="@+id/text_shelf_fallback_id"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="10sp"
+                    tools:text="SOUJ01" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+</FrameLayout>

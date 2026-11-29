@@ -23,8 +23,14 @@ import org.dolphinemu.dolphinemu.features.settings.model.StringSetting
 import org.dolphinemu.dolphinemu.utils.DirectoryInitialization
 import org.dolphinemu.dolphinemu.utils.InsetsHelper
 import org.dolphinemu.dolphinemu.utils.ThemeHelper
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 class RiivolutionBootActivity : AppCompatActivity() {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private var patches: RiivolutionPatches? = null
     private lateinit var binding: ActivityRiivolutionBootBinding
 

@@ -1,21 +1,437 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-             xmlns:tools="http://schemas.android.com/tools"
-             android:layout_width="match_parent"
-             android:layout_height="match_parent">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/haoke_console_bg">
 
+    <!-- 视图 1：方案 C 默认经典光盘盒装收藏台（支持下拉刷新与横滑翻阅） -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/shelf_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="10dp">
+
+            <!-- 横向 3D 光盘盒画廊（Cover Flow 居中聚焦 + 邻盒露边） -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/shelf_carousel"
+                android:layout_width="match_parent"
+                android:layout_height="236dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:overScrollMode="never" />
+
+            <!-- 翻页指示器（圆点 + 超 5 款游戏时智能附带页码） -->
+            <LinearLayout
+                android:id="@+id/shelf_indicator_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="7dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/shelf_dots_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+
+                <TextView
+                    android:id="@+id/text_shelf_counter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="11.5sp"
+                    android:visibility="gone"
+                    tools:text="3 / 18" />
+            </LinearLayout>
+
+            <!-- 硬件液晶信息铭牌卡片 -->
+            <LinearLayout
+                android:id="@+id/shelf_info_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:background="@drawable/bg_console_card"
+                android:orientation="vertical"
+                android:paddingHorizontal="15dp"
+                android:paddingTop="11dp"
+                android:paddingBottom="12dp">
+
+                <!-- 标题 + 收藏按钮 + 地区胶囊 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/text_shelf_game_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="17sp"
+                        android:textStyle="bold"
+                        tools:text="塞尔达传说：天空之剑" />
+
+                    <ImageButton
+                        android:id="@+id/button_shelf_favorite"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_console_circle_button"
+                        android:contentDescription="@string/haoke_favorite_toggle"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        app:srcCompat="@drawable/ic_console_star_outline"
+                        app:tint="@color/haoke_console_muted" />
+
+                    <TextView
+                        android:id="@+id/text_shelf_region"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_console_region_pill"
+                        android:includeFontPadding="false"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:textColor="@color/haoke_console_gc_indigo"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        tools:text="日版" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="7dp"
+                    android:background="@color/haoke_console_recess_bottom" />
+
+                <!-- 三格硬件参数（格式 | 容量 | 游玩时长） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="@string/haoke_shelf_format_label"
+                            android:textColor="@color/haoke_console_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/text_shelf_format"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="RVZ" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="24dp"
+                        android:background="@color/haoke_console_recess_bottom" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="@string/haoke_shelf_size_label"
+                            android:textColor="@color/haoke_console_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/text_shelf_size"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="3.42 GB" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="24dp"
+                        android:background="@color/haoke_console_recess_bottom" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:text="@string/haoke_shelf_playtime_label"
+                            android:textColor="@color/haoke_console_muted"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/text_shelf_playtime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="26.2 小时" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 厂商 · GameID -->
+                <TextView
+                    android:id="@+id/text_shelf_meta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="11.5sp"
+                    tools:text="Nintendo · SOUJ01" />
+
+                <!-- 浩科5：退出自动存档存在时显示“继续上次进度”快捷按钮 -->
+                <TextView
+                    android:id="@+id/button_shelf_continue"
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_console_region_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="@string/haoke_shelf_continue_autosave"
+                    android:textColor="@color/haoke_console_gc_indigo"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- 并排 2.5D 物理按键：启动游戏（靛紫主按钮） + 游戏属性（陶瓷银白次按钮） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/button_shelf_launch"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1.35"
+                        android:background="@drawable/bg_console_btn_primary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
+
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:importantForAccessibility="no"
+                            app:srcCompat="@drawable/ic_play"
+                            app:tint="#FFFFFFFF" />
+
+                        <TextView
+                            android:id="@+id/label_shelf_launch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:includeFontPadding="false"
+                            android:text="@string/haoke_shelf_launch"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/button_shelf_properties"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_btn_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="@string/haoke_shelf_properties"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- 视图 2：方案 C 3 列迷你光盘盒网格视图（点底部“网格”一键切换） -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipe_refresh"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/grid_games"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="16dp"
             tools:listitem="@layout/card_game" />
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <!-- 视图 3：方案 C 空游戏库首次引导卡片 / 单分类空态 -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/empty_state"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="18dp">
+
+            <LinearLayout
+                android:id="@+id/empty_state_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_console_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingTop="26dp"
+                android:paddingBottom="24dp">
+
+                <ImageView
+                    android:id="@+id/empty_state_icon"
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_console_disc_empty" />
+
+                <TextView
+                    android:id="@+id/empty_state_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/game_list_empty_title"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/empty_state_body"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:lineSpacingMultiplier="1.25"
+                    android:maxWidth="440dp"
+                    android:text="@string/game_list_empty_body"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="13.5sp" />
+
+                <LinearLayout
+                    android:id="@+id/empty_state_action"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="22dp"
+                    android:background="@drawable/bg_console_btn_primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_add"
+                        app:tint="#FFFFFFFF" />
+
+                    <TextView
+                        android:id="@+id/empty_state_action_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:includeFontPadding="false"
+                        android:text="@string/game_list_empty_action"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </FrameLayout>
+
+    </androidx.core.widget.NestedScrollView>
 
 </FrameLayout>

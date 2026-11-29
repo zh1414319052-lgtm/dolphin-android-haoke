@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 空库引导专用 2.5D 光盘盒与文件夹插画图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp"
+    android:height="84dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- 柔和底影 -->
+    <path android:fillColor="#1A1E2230" android:pathData="M18,78 C18,74 32,71 48,71 C64,71 78,74 78,78 C78,82 64,85 48,85 C32,85 18,82 18,78 Z" />
+    <!-- 后端光盘盒靛蓝紫衬底 -->
+    <path android:fillColor="#FF5A4FCF" android:pathData="M24,18 L62,18 C65.3,18 68,20.7 68,24 L68,66 C68,69.3 65.3,72 62,72 L24,72 C20.7,72 18,69.3 18,66 L18,24 C18,20.7 20.7,18 24,18 Z" />
+    <!-- 盒内微亮光盘 -->
+    <path android:fillColor="#FFE5ECF5" android:pathData="M50,44 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+    <path android:fillColor="#FF26C6EA" android:pathData="M50,44 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M50,44 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <!-- 半开启陶瓷白封面门 -->
+    <path android:fillColor="#FFF8FAFD" android:pathData="M18,20 L42,26 C44.5,26.6 46,28.8 46,31.3 L46,72 C46,74.8 43.4,76.8 40.7,76.1 L18,70 Z" android:strokeColor="#FFC2CBD8" android:strokeWidth="1.5" />
+    <!-- 封面冰青六边形标识 -->
+    <path android:fillColor="#FFDFE2FA" android:pathData="M32,38 L39,42 L39,51 L32,55 L25,51 L25,42 Z" android:strokeColor="#FF26C6EA" android:strokeWidth="1.5" />
+    <!-- 前方 2.5D 游戏文件夹 -->
+    <path android:fillColor="#FF5A4FCF" android:pathData="M48,48 L58,48 L62,52 L78,52 C80.2,52 82,53.8 82,56 L82,73 C82,75.2 80.2,77 78,77 L48,77 C45.8,77 44,75.2 44,73 L44,52 C44,49.8 45.8,48 48,48 Z" />
+    <path android:fillColor="#FFF4F7FB" android:pathData="M46,56 L80,56 C81.6,56 82.8,57.4 82.5,59 L79.8,74 C79.5,75.7 78,77 76.2,77 L47.5,77 C45.6,77 44,75.4 44,73.5 L44,58 C44,56.9 44.9,56 46,56 Z" android:strokeColor="#FFC2CBD8" android:strokeWidth="1.4" />
+</vector>

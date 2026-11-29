@@ -5,13 +5,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/haoke_console_bg">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbar_user_data"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
+        android:background="@color/haoke_console_bg"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
@@ -26,7 +26,7 @@
                 android:id="@+id/toolbar_user_data"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                android:background="?attr/colorSurface"
+                android:background="@color/haoke_console_bg"
                 app:layout_collapseMode="pin"
                 app:elevation="0dp" />
 
@@ -41,120 +41,180 @@
         android:clipToPadding="false"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
+            android:id="@+id/user_data_root"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:paddingTop="16dp">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="28dp">
 
-            <TextView
-                android:id="@+id/text_type"
-                android:layout_width="0dp"
+            <!-- 浩科5 主卡片：精简存档与配置一键备份 / 恢复 -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textAlignment="viewStart"
-                app:layout_constraintBottom_toTopOf="@id/text_path"
-                app:layout_constraintWidth_max="400dp"
-                app:layout_constraintEnd_toStartOf="@id/divider"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:text="@string/user_data_new_location" />
+                android:background="@drawable/bg_console_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:id="@+id/text_path"
-                android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:background="@drawable/bg_console_led_cyan"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/text_compact_backup_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/haoke_compact_backup_title"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/text_compact_backup_desc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingMultiplier="1.2"
+                    android:text="@string/haoke_compact_backup_desc"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="12.5sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/button_haoke_compact_export"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_btn_primary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="@string/haoke_compact_backup_export"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/button_haoke_compact_import"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_btn_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="@string/haoke_compact_backup_import"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 数据路径信息卡片 -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:textAlignment="viewStart"
-                tools:text="/storage/emulated/0/Android/data/org.dolphinemu.dolphinemu/files"
-                app:layout_constraintWidth_max="400dp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/divider"
-                app:layout_constraintTop_toBottomOf="@id/text_type"
-                app:layout_constraintBottom_toTopOf="@id/text_android_11" />
+                android:background="@drawable/bg_console_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:id="@+id/text_android_11"
-                android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/text_type"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="13.5sp"
+                    tools:text="@string/user_data_new_location" />
+
+                <TextView
+                    android:id="@+id/text_path"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_console_recessed_field"
+                    android:padding="10dp"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="12sp"
+                    tools:text="/storage/emulated/0/Android/data/org.dolphinemu.dolphinemu/files" />
+
+                <TextView
+                    android:id="@+id/text_android_11"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/user_data_new_location_android_11"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 完整用户数据操作卡片（保留上游全部原功能） -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/user_data_new_location_android_11"
-                android:textAlignment="viewStart"
-                app:layout_constraintWidth_max="400dp"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/divider"
-                app:layout_constraintTop_toBottomOf="@id/text_path"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                android:background="@drawable/bg_console_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="14dp">
 
-            <androidx.constraintlayout.widget.Barrier
-                android:id="@+id/barrier_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:barrierDirection="end"
-                app:constraint_referenced_ids="text_type,text_path,text_android_11" />
+                <Button
+                    android:id="@+id/button_open_system_file_manager"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/user_data_open_system_file_manager" />
 
-            <com.google.android.material.divider.MaterialDivider
-                android:id="@+id/divider"
-                android:layout_width="1dp"
-                android:layout_height="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                app:layout_constraintTop_toTopOf="@id/text_type"
-                app:layout_constraintBottom_toBottomOf="@id/text_android_11"
-                app:layout_constraintStart_toEndOf="@id/barrier_text"
-                app:layout_constraintEnd_toStartOf="@id/barrier_buttons" />
+                <Button
+                    android:id="@+id/button_import_user_data"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/user_data_import" />
 
-            <androidx.constraintlayout.widget.Barrier
-                android:id="@+id/barrier_buttons"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:barrierDirection="start"
-                app:constraint_referenced_ids="button_open_system_file_manager,button_import_user_data,button_export_user_data,button_reset_settings" />
+                <Button
+                    android:id="@+id/button_export_user_data"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/user_data_export" />
 
-            <Button
-                android:id="@+id/button_open_system_file_manager"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="@dimen/spacing_small"
-                android:text="@string/user_data_open_system_file_manager"
-                app:layout_constraintBottom_toTopOf="@id/button_import_user_data"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@id/barrier_text"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintVertical_chainStyle="packed" />
+                <Button
+                    android:id="@+id/button_reset_settings"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/reset_all_settings"
+                    android:textColor="@color/haoke_console_danger" />
+            </LinearLayout>
 
-            <Button
-                android:id="@+id/button_import_user_data"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="@dimen/spacing_small"
-                android:text="@string/user_data_import"
-                app:layout_constraintStart_toEndOf="@id/barrier_text"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/button_open_system_file_manager"
-                app:layout_constraintBottom_toTopOf="@id/button_export_user_data" />
-
-            <Button
-                android:id="@+id/button_export_user_data"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="@dimen/spacing_small"
-                android:text="@string/user_data_export"
-                app:layout_constraintStart_toEndOf="@id/barrier_text"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/button_import_user_data"
-                app:layout_constraintBottom_toTopOf="@id/button_reset_settings" />
-
-            <Button
-                android:id="@+id/button_reset_settings"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="@dimen/spacing_small"
-                android:text="@string/reset_all_settings"
-                app:layout_constraintStart_toEndOf="@id/barrier_text"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/button_export_user_data"
-                app:layout_constraintBottom_toBottomOf="parent" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
 

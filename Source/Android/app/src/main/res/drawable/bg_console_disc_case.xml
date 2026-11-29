@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2.5D 实体塑料光盘盒外框（柔滑投影+白亮塑料反光边） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="2dp" android:right="2dp" android:top="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/haoke_console_shadow_soft" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <item android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/haoke_console_card_bottom"
+                android:startColor="@color/haoke_console_card_top" />
+            <stroke android:width="1.5dp" android:color="@color/haoke_console_border_mid" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</layer-list>

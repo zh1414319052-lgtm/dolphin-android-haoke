@@ -13,8 +13,12 @@ add_library(main SHARED
   GameList/GameFile.cpp
   GameList/GameFile.h
   GameList/GameFileCache.cpp
+  GameList/TitleDatabase.cpp
+  GameList/TitleDatabase.h
   GpuDriver.cpp
   InfinityConfig.cpp
+  Localization.cpp
+  Localization.h
   Input/Control.cpp
   Input/Control.h
   Input/ControlGroup.cpp
@@ -66,6 +70,11 @@ PRIVATE
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/Source/Android/app/src/main/assets/)
 file(REMOVE_RECURSE ${CMAKE_SOURCE_DIR}/Source/Android/app/src/main/assets/Sys/)
 file(COPY ${CMAKE_SOURCE_DIR}/Data/Sys DESTINATION ${CMAKE_SOURCE_DIR}/Source/Android/app/src/main/assets/)
+
+# Haoke build: ship Dolphin's official Simplified Chinese catalog so native strings follow the
+# app language (read by NativeTranslations.kt).
+file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/Source/Android/app/src/main/assets/Languages/)
+file(COPY ${CMAKE_SOURCE_DIR}/Languages/po/zh_CN.po DESTINATION ${CMAKE_SOURCE_DIR}/Source/Android/app/src/main/assets/Languages/)
 
 # Delete folders that aren't used by the Android version of Dolphin
 file(REMOVE_RECURSE ${CMAKE_SOURCE_DIR}/Source/Android/app/src/main/assets/Sys/Themes/)

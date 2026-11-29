@@ -36,8 +36,15 @@ import org.dolphinemu.dolphinemu.utils.SerializableHelper.serializable
 import org.dolphinemu.dolphinemu.utils.ThemeHelper.enableScrollTint
 import org.dolphinemu.dolphinemu.utils.ThemeHelper.setCorrectTheme
 import org.dolphinemu.dolphinemu.utils.ThemeHelper.setTheme
+import org.dolphinemu.dolphinemu.utils.AppLanguage
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
 
 class SettingsActivity : AppCompatActivity(), SettingsActivityView, ThemeProvider {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private var presenter: SettingsActivityPresenter? = null
     private var dialog: AlertDialog? = null
     private var toolbarLayout: CollapsingToolbarLayout? = null
@@ -101,6 +108,7 @@ class SettingsActivity : AppCompatActivity(), SettingsActivityView, ThemeProvide
         ViewCompat.setOnApplyWindowInsetsListener(toolbarLayout!!, null)
         setInsets()
         enableScrollTint(this, binding!!.toolbarSettings, binding!!.appbarSettings)
+        HaokeFonts.applyTree(binding!!.root)
     }
 
     private fun setUpSettingsSearch() {

@@ -20,8 +20,14 @@ import org.dolphinemu.dolphinemu.features.netplay.model.NetplaySetupViewModel
 import org.dolphinemu.dolphinemu.ui.main.ThemeProvider
 import org.dolphinemu.dolphinemu.ui.theme.DolphinTheme
 import org.dolphinemu.dolphinemu.utils.ThemeHelper
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 class NetplaySetupActivity : AppCompatActivity(), ThemeProvider {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override var themeId: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {

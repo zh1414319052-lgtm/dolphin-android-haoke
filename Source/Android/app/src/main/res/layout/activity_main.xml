@@ -2,61 +2,506 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/coordinator_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/haoke_console_bg">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appbar_main"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:liftOnScroll="false"
-        app:elevation="0dp">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar_main"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurface"
-            app:subtitleTextColor="?attr/colorOnSurface"
-            app:titleTextColor="?attr/colorOnSurface" />
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabs_platforms"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?attr/colorSurface"
-            app:tabGravity="fill"
-            app:tabIndicatorColor="?attr/colorPrimary"
-            app:tabIndicatorHeight="3dp"
-            app:tabMode="fixed" />
-
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <androidx.viewpager.widget.ViewPager
-        android:id="@+id/pager_platforms"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?attr/colorSurface"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+        android:orientation="vertical">
+
+        <!-- 方案 C 顶部复古主机状态面板 + 实体凹槽平台滑轨 -->
+        <LinearLayout
+            android:id="@+id/appbar_main"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <!-- 顶部标题行：发光冰青指示灯 + 应用标题 + 金属版本号铭牌 + 双物理圆形按键 -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp">
+
+                <View
+                    android:id="@+id/console_led_indicator"
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:background="@drawable/bg_console_led_cyan"
+                    android:importantForAccessibility="no"
+                    app:layout_constraintBottom_toBottomOf="@+id/text_console_title"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="@+id/text_console_title" />
+
+                <TextView
+                    android:id="@+id/text_console_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/app_name"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="21sp"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toStartOf="@+id/button_console_settings"
+                    app:layout_constraintStart_toEndOf="@+id/console_led_indicator"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:id="@+id/text_console_version"
+                    android:layout_width="wrap_content"
+                    android:layout_height="19dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="3dp"
+                    android:background="@drawable/bg_console_version_plate"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:minWidth="64dp"
+                    android:paddingHorizontal="10dp"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    app:layout_constraintStart_toEndOf="@+id/console_led_indicator"
+                    app:layout_constraintTop_toBottomOf="@+id/text_console_title"
+                    tools:text="2609b" />
+
+                <ImageButton
+                    android:id="@+id/button_console_settings"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_console_circle_button"
+                    android:contentDescription="@string/grid_menu_settings"
+                    android:padding="9dp"
+                    android:scaleType="centerInside"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/button_console_more"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:srcCompat="@drawable/ic_settings"
+                    app:tint="@color/haoke_console_ink" />
+
+                <ImageButton
+                    android:id="@+id/button_console_more"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_console_circle_button"
+                    android:contentDescription="@string/haoke_dock_more"
+                    android:padding="9dp"
+                    android:scaleType="centerInside"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:srcCompat="@drawable/ic_console_more"
+                    app:tint="@color/haoke_console_ink" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- 实体凹槽式三平台切换滑轨（GameCube / Wii / WiiWare） -->
+            <LinearLayout
+                android:id="@+id/console_platform_rail"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_console_rail_track"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="3.5dp">
+
+                <LinearLayout
+                    android:id="@+id/tab_console_gamecube"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.26"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="4dp">
+
+                    <ImageView
+                        android:id="@+id/icon_tab_gamecube"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_gamecube"
+                        app:tint="@color/haoke_console_gc_indigo" />
+
+                    <TextView
+                        android:id="@+id/label_tab_gamecube"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/haoke_tab_gamecube"
+                        android:textColor="@color/haoke_console_muted"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tab_console_wii"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="0.72"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="4dp">
+
+                    <TextView
+                        android:id="@+id/label_tab_wii"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/haoke_tab_wii"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tab_console_wiiware"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.02"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="4dp">
+
+                    <ImageView
+                        android:id="@+id/icon_tab_wiiware"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_wiiware_wave"
+                        app:tint="@color/haoke_console_muted" />
+
+                    <TextView
+                        android:id="@+id/label_tab_wiiware"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/haoke_tab_wiiware"
+                        android:textColor="@color/haoke_console_muted"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- 浩科5：紧凑快捷筛选胶囊行（全部 / 收藏 / 最近 + 搜索入口） -->
+            <LinearLayout
+                android:id="@+id/haoke_filter_strip"
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="7dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chip_filter_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_console_chip_selected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/haoke_filter_all"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chip_filter_favorites"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_console_chip_normal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/haoke_filter_favorites"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/chip_filter_recent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_console_chip_normal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/haoke_filter_recent"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="11.5sp" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <LinearLayout
+                    android:id="@+id/button_console_search"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_console_chip_normal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp">
+
+                    <ImageView
+                        android:id="@+id/icon_console_search"
+                        android:layout_width="13.5dp"
+                        android:layout_height="13.5dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_console_search"
+                        app:tint="@color/haoke_console_ink" />
+
+                    <TextView
+                        android:id="@+id/label_console_search"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:includeFontPadding="false"
+                        android:text="@string/haoke_search_action"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 浩科5：可展开凹槽搜索输入框 -->
+            <LinearLayout
+                android:id="@+id/haoke_search_bar_container"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_console_recessed_field"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_console_search"
+                    app:tint="@color/haoke_console_muted" />
+
+                <EditText
+                    android:id="@+id/edit_console_search"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/haoke_search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textColorHint="@color/haoke_console_muted"
+                    android:textSize="13sp" />
+
+                <ImageButton
+                    android:id="@+id/button_search_clear"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/haoke_close"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    app:srcCompat="@drawable/ic_console_close"
+                    app:tint="@color/haoke_console_muted" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 中央多平台内容区（每页支持收藏台 Cover Flow / 3列网格 / 空库引导） -->
+        <androidx.viewpager.widget.ViewPager
+            android:id="@+id/pager_platforms"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/haoke_console_bg" />
+
+        <!-- 底部复古硬件 4 键工具底座（连续覆盖底部手势安全区） -->
+        <LinearLayout
+            android:id="@+id/haoke_bottom_dock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_console_bottom_dock"
+            android:elevation="6dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <LinearLayout
+                android:id="@+id/button_add_directory"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_add"
+                    app:tint="@color/haoke_console_ink" />
+
+                <TextView
+                    android:id="@+id/dock_add_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:text="@string/add_games"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/dock_open_file"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_folder"
+                    app:tint="@color/haoke_console_ink" />
+
+                <TextView
+                    android:id="@+id/dock_open_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:text="@string/grid_menu_open_file"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/dock_refresh"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/dock_refresh_icon"
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_refresh"
+                    app:tint="@color/haoke_console_ink" />
+
+                <TextView
+                    android:id="@+id/dock_refresh_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:text="@string/haoke_dock_refresh"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/dock_view_mode"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/dock_view_mode_pill"
+                    android:layout_width="52dp"
+                    android:layout_height="24dp"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:id="@+id/dock_view_mode_icon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_console_grid"
+                        app:tint="@color/haoke_console_ink" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/dock_view_mode_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:includeFontPadding="false"
+                    android:text="@string/haoke_dock_grid"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
 
     <View
         android:id="@+id/workaround_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_gravity="bottom"
-        android:clickable="true"
-        android:focusable="false"
-        android:background="@android:color/transparent" />
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/button_add_directory"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/add_games"
-        app:icon="@drawable/ic_add"
-        app:layout_anchor="@+id/pager_platforms"
-        app:layout_anchorGravity="bottom|right|end" />
+        android:background="@android:color/transparent"
+        android:clickable="false"
+        android:focusable="false" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -37,6 +37,12 @@ class CheatsAdapter(
                 notifyItemRangeInserted(positionStart, it)
             }
         }
+
+        viewModel.cheatsBatchUpdatedEvent.observe(activity) { updated: Boolean ->
+            if (updated) {
+                notifyDataSetChanged()
+            }
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CheatItemViewHolder {

@@ -217,6 +217,17 @@ object NativeLibrary {
     @JvmStatic
     fun getEmulationActivity(): EmulationActivity? = emulationActivityRef.get()
 
+    /**
+     * Haoke build: replaces the table used to translate strings coming from the native core.
+     * Empty arrays restore the original (English) strings. See NativeTranslations.
+     */
+    @JvmStatic
+    external fun SetTranslations(sources: Array<String>, translations: Array<String>)
+
+    /** Haoke build: makes the game list prefer Simplified Chinese GameTDB titles. */
+    @JvmStatic
+    external fun SetChineseGameTitles(enabled: Boolean)
+
     @JvmStatic
     external fun GetVersionString(): String
 
@@ -543,6 +554,16 @@ object NativeLibrary {
     fun clearEmulationActivity() {
         Log.verbose("[NativeLibrary] Unregistering EmulationActivity.")
         emulationActivityRef.clear()
+    }
+
+    /** Haoke build: called from native code when the selected file could not be booted. */
+    @JvmStatic
+    @Keep
+    fun showBootFailure() {
+        val context = DolphinApplication.getAppContext()
+        ContextCompat.getMainExecutor(context).execute {
+            Toast.makeText(context, R.string.emulation_boot_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     @JvmStatic

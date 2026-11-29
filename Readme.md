@@ -1,199 +1,79 @@
-# Dolphin - A GameCube and Wii Emulator
+# 海豚模拟器（Dolphin Emulator）Android 浩科优化版
 
-[Homepage](https://dolphin-emu.org/) | [Project Site](https://github.com/dolphin-emu/dolphin) | [Buildbot](https://dolphin.ci/) | [Forums](https://forums.dolphin-emu.org/) | [Wiki](https://wiki.dolphin-emu.org/) | [GitHub Wiki](https://github.com/dolphin-emu/dolphin/wiki) | [Issue Tracker](https://bugs.dolphin-emu.org/projects/emulator/issues) | [Coding Style](https://github.com/dolphin-emu/dolphin/blob/master/Contributing.md) | [Transifex Page](https://app.transifex.com/dolphinemu/dolphin-emu/dashboard/) | [Analytics](https://mon.dolphin-emu.org/)
+> **正式版下载与详情页 / Official Download Page**：[https://www.haoke.org/software/bb2c161d7f24a99c](https://www.haoke.org/software/bb2c161d7f24a99c)  
+> **上游项目 / Upstream**：[Dolphin Emulator](https://github.com/dolphin-emu/dolphin)（基于上游 `2609b` / `3a5b3743b18da3e8f04cbc44f20dc50fbd3a9ef3`）  
+> **许可证 / License**：`GPL-2.0-or-later`（合并分发兼容 `GPL-3.0`，内嵌商免字体 **Noto Sans SC** 采用 `SIL OFL 1.1`，Ed25519 验签库 `org.bouncycastle:bcprov-jdk18on:1.86` 采用 `MIT`）
 
-Dolphin is an emulator for running GameCube and Wii games on Windows,
-Linux, macOS, and recent Android devices. It's licensed under the terms
-of the GNU General Public License, version 2 or later (GPLv2+).
+本仓库为 **海豚模拟器（Dolphin Emulator）Android 浩科优化版 `2609b-Haoke.5`** 的对应公开源码，基于上游 Dolphin `2609b` 保留完整上游历史与版权归属，所有浩科体验优化均在 Android 层及已核实上游补丁范围内落地，不改动模拟核心逻辑，联机与上游保持兼容。
 
-Please read the [FAQ](https://dolphin-emu.org/docs/faq/) before using Dolphin.
+---
 
-## System Requirements
+## 当前正式版本（`2609b-Haoke.5`）
 
-### Desktop
+- **版本号 / Version**：`2609b-Haoke.5`（`versionCode = 4313405`）
+- **独立共存包名 / Package ID**：`org.dolphinemu.dolphinemu.haoke`（与官方版 `org.dolphinemu.dolphinemu` 独立共存，互不覆盖数据）
+- **支持平台与架构 / Requirements**：Android 7.0+（`minSdk 24`，`targetSdk 37`）、`arm64-v8a` / `x86_64`、OpenGL ES 3.0+
+- **正式安装包文件大小 / APK Size**：`33,589,979` 字节（约 32.03 MB）
+- **正式安装包 SHA-256**：`e35fce3d1c125138a1a0168609f84d31c1d976e07bd8ee27b4f002dbda1c8ce6`
+- **APK 签名证书 SHA-256**（RSA-3072，`CN=Haoke Tools Dolphin Emulator`）：`00b08cf5d8ee48b38113b0f2a6bf24bee83fb262ec0286a2d0fa8fe3c2e19dcc`
+- **隐私与权限**：零新增权限（与上游 `2609b` 完全一致）、零遥测、零广告、零后台常驻服务；仅保留对 `haoke.org` 的只读 Ed25519 签名版本检查（可在关于页/更多菜单手动触发，不自动下载或静默安装）。
 
-* OS
-    * Windows (10 1903 or higher).
-    * Linux.
-    * macOS (11.0 Big Sur or higher).
-    * Unix-like systems other than Linux are not officially supported but might work.
-* Processor
-    * A CPU with SSE2 support.
-    * A modern CPU (3 GHz and Dual Core, not older than 2008) is highly recommended.
-* Graphics
-    * A reasonably modern graphics card (Direct3D 11.1 / OpenGL 3.3).
-    * A graphics card that supports Direct3D 11.1 / OpenGL 4.4 is recommended.
+---
 
-### Android
+## 本版核心优化（累计 Haoke.1 – Haoke.5）
 
-* OS
-    * Android (7.0 Nougat or higher).
-* Processor
-    * A processor with support for 64-bit applications (either ARMv8 or x86-64).
-* Graphics
-    * A graphics processor that supports OpenGL ES 3.0 or higher. Performance varies heavily with [driver quality](https://dolphin-emu.org/blog/2013/09/26/dolphin-emulator-and-opengl-drivers-hall-fameshame/).
-    * A graphics processor that supports standard desktop OpenGL features is recommended for best performance.
+### Haoke.5 新增 7 项核心体验升级
+1. **6 槽位可视化即时存档卡片墙 + 退出自动存 & 首页一键继续进度**：存档时通过 `PixelCopy` 自动保存游戏画面缩略图与时间戳；支持退出自动存档并在首页提供「继续上次进度」快捷直达。
+2. **Wii 一键操控预设 + 悬浮摇晃键 + 外接物理手柄自动隐匿触屏 + 按键线性震动**：内置横握休闲 / 双截棍动作 + 摇晃 / 经典手柄 / 自定义四档按游戏记忆预设，检测到实体手柄输入时自动隐藏触屏按键。
+3. **首页实时搜索 + 全部 / ★ 收藏 / 最近筛选 + 相册自定义封面**：按中英文名、游戏编号或厂商实时检索；支持从手机相册自定义封面并独立保存至用户目录 `HaokeCovers`（不受 Android 11+ SAF 只读限制）。
+4. **游戏内 2.5D 高频快捷工具栏**：抽屉内置 6 枚 2.5D 实体快捷键（`2x 快进` 退出自动恢复 1x、`截图相册` 直存 `Pictures/Dolphin Emulator`、`画质 1x/2x/3x`、`性能/温度` 实时 FPS 与电池温度胶囊、`退出自动存`、`Wii 预设 / 按键震动`）。
+5. **精简存档与配置一键备份 / 恢复（ZIP）**：仅打包 GC/Wii 存档、即时存档、缩略图、游戏配置、金手指与自定义封面，自动跳过大体积着色器缓存与 Dump；安全合并恢复并拦截 Zip Slip 路径穿越。
+6. **中文金手指一键导入（`.txt/.ini` 文件或剪贴板）**：自动识别 UTF-8（含 BOM）与 GB18030/GBK 编码，兼容标准 Dolphin `[Gecko]`/`[ActionReplay]` 与国内常见中文 TXT 分享格式并自动去重。
+7. **横屏 / 平板双栏掌机书架 + 浅色陶瓷 / 深色钛灰 / 跟随系统主题一键切换**：横屏自动展开左 3D 光盘盒画廊 + 右硬件液晶铭牌双栏掌机布局。
 
-Dolphin can only be installed on devices that satisfy the above requirements. Attempting to install on an unsupported device will fail and display an error message.
+### 累计继承优化（Haoke.1 – Haoke.4）
+- **方案 C「经典主机 · 2.5D 怀旧硬件收藏台」全套 UI 与同风格 2.5D 应用图标**，内嵌商免可变字重字体 `Noto Sans SC`（`SIL OFL 1.1`），设计基准位于 `docs/design/`。
+- **完整中英双语与系统首选语言跟随**：覆盖桌面应用名（中文 `海豚模拟器` / 英文 `Dolphin Emulator`）、Android 界面、C++ 核心文案（`zh_CN.po`）与优先简体中文 GameTDB 标题。
+- **上游关键修复与兼容改进**：移植上游 PR #14978（防快速退出偶发卡死）与 PR #14794（TitleDatabase 游戏标题）、修复自定义 GPU 驱动元数据解析（#14170）、放宽自制 `.dol` 末段对齐限制、补齐损坏文件启动失败中文提示。
+- **浩科 Android v2 Ed25519 签名更新客户端**：内置于 `org.dolphinemu.dolphinemu.updates`，固定信任公钥 `haoke-updates-000ef7a45a5a58d5`，验签后再解析并防版本回滚。
 
-## Building
+---
 
-You may find building instructions on the appropriate wiki page for your operating system:
+## English Overview (`2609b-Haoke.5`)
 
-* [Windows](https://github.com/dolphin-emu/dolphin/wiki/Building-for-Windows)
-* [Linux](https://github.com/dolphin-emu/dolphin/wiki/Building-for-Linux)
-* [macOS](https://github.com/dolphin-emu/dolphin/wiki/Building-for-macOS)
-* [Android](#android-specific-instructions) <!-- TODO: Create a "Building for Android" wiki page and link it here -->
-* [OpenBSD](https://github.com/dolphin-emu/dolphin/wiki/Building-for-OpenBSD) (unsupported)
+**Dolphin Emulator — Haoke Optimized Android Edition (`2609b-Haoke.5`)** is a community Android build based on upstream Dolphin `2609b` (`3a5b3743b18d`). Official download page: **[https://www.haoke.org/software/bb2c161d7f24a99c](https://www.haoke.org/software/bb2c161d7f24a99c)**.
 
-Before building, make sure to pull all submodules:
+- **Coexisting Package ID**: `org.dolphinemu.dolphinemu.haoke` (`versionCode = 4313405`, `minSdk 24`, `arm64-v8a` & `x86_64`)
+- **Scheme C 2.5D Classic Console UI & Adaptive Icon**: Light Ceramic / Dark Titanium / Follow System themes, vertical Cover Flow shelf, landscape two-pane handheld shelf, bundled `Noto Sans SC` (`SIL OFL 1.1`).
+- **Full Chinese/English Localization**: Follows the system primary language across launcher label, Android UI, C++ core `.po` translations, and GameTDB titles.
+- **Haoke.5 Features**: 6-slot visual savestate thumbnail wall (`PixelCopy`) + exit auto-save & Home quick resume; 6-button in-game 2.5D quick bar (2x fast-forward, gallery screenshot, 1x/2x/3x resolution, live FPS & battery temperature HUD pill, auto-save toggle, Wii presets/haptics); Wii one-tap control presets + floating Shake button + external gamepad auto-hide overlay; Home live search, All/Favorites/Recent filters & custom gallery covers; compact ZIP saves/config backup & safe restore (skipping shader caches/dumps, Zip Slip guarded); Chinese cheats `.txt/.ini`/clipboard importer (UTF-8/GB18030/GBK).
+- **Signed Update Notifications**: Haoke Android v2 Ed25519 signed read-only update check (`bb2c161d7f24a99c`, `stable`), zero telemetry, zero extra permissions.
 
-```sh
-git submodule update --init --recursive
-```
+---
 
-### Android-specific instructions
+## 构建说明 / Build Instructions
 
-These instructions assume familiarity with Android development. If you do not have an
-Android dev environment set up, see [AndroidSetup.md](AndroidSetup.md).
+1. 递归初始化上游子模块（含 `Externals/libadrenotools`）：
+   ```bash
+   git submodule update --init --recursive
+   ```
+2. 环境要求：Android NDK `30.0.15729638`（r30-beta2）、Android SDK Platform 37、JDK 21、CMake。Windows 下建议在纯 ASCII 路径下构建（AGP 不支持非 ASCII 工程路径）。
+3. 构建与测试命令（在 `Source/Android` 目录执行）：
+   ```bash
+   # 运行全部 27 项 JVM 单元测试
+   ./gradlew :app:testReleaseUnitTest -PhaokeStage=formal
 
-If using Android Studio, import the Gradle project located in `./Source/Android`.
+   # 构建正式版 APK（签名凭据通过环境变量提供，绝不写入源码）
+   # 环境变量：HAOKE_KEYSTORE_PATH / HAOKE_KEY_ALIAS / HAOKE_STORE_PASS / HAOKE_KEY_PASS
+   ./gradlew :app:assembleRelease -PhaokeStage=formal
+   ```
+4. 本仓库不包含任何游戏 ROM、BIOS、固件或受版权保护素材，游戏文件须由用户合法自备。
 
-Android apps are compiled using a build system called Gradle. Dolphin's native component,
-however, is compiled using CMake. The Gradle script will attempt to run a CMake build
-automatically while building the Java code.
+---
 
-## Uninstalling
+## 验证记录与未测边界 / Verification & Boundaries
 
-On Windows, simply remove the extracted directory, unless it was installed with the NSIS installer,
-in which case you can uninstall Dolphin like any other Windows application.
-
-Linux users can run `cat install_manifest.txt | xargs -d '\n' rm` as root from the build directory
-to uninstall Dolphin from their system.
-
-macOS users can simply delete Dolphin.app to uninstall it.
-
-Additionally, you'll want to remove the global user directory if you don't plan on reinstalling Dolphin.
-
-## Command Line Usage
-
-```
-Usage: Dolphin.exe [options]... [FILE]...
-
-Options:
-  --version             show program's version number and exit
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path
-  -m MOVIE, --movie=MOVIE
-                        Play a movie file
-  -e <file>, --exec=<file>
-                        Load the specified file
-  -n <16-character ASCII title ID>, --nand_title=<16-character ASCII title ID>
-                        Launch a NAND title
-  -C <System>.<Section>.<Key>=<Value>, --config=<System>.<Section>.<Key>=<Value>
-                        Set a configuration option
-  -s <file>, --save_state=<file>
-                        Load the initial save state
-  -d, --debugger        Show the debugger pane and additional View menu options
-  -l, --logger          Open the logger
-  -b, --batch           Run Dolphin without the user interface (Requires
-                        --exec or --nand-title)
-  -c, --confirm         Set Confirm on Stop
-  -v VIDEO_BACKEND, --video_backend=VIDEO_BACKEND
-                        Specify a video backend
-  -a AUDIO_EMULATION, --audio_emulation=AUDIO_EMULATION
-                        Choose audio emulation from [HLE|LLE]
-```
-
-Available DSP emulation engines are HLE (High Level Emulation) and
-LLE (Low Level Emulation). HLE is faster but less accurate whereas
-LLE is slower but close to perfect. Note that LLE has two submodes (Interpreter and Recompiler)
-but they cannot be selected from the command line.
-
-Available video backends are "D3D" and "D3D12" (they are only available on Windows), "OGL", and "Vulkan".
-There's also "Null", which will not render anything, and
-"Software Renderer", which uses the CPU for rendering and
-is intended for debugging purposes only.
-
-## DolphinTool Usage
-```
-usage: dolphin-tool COMMAND -h
-
-commands supported: [convert, verify, header, extract]
-```
-
-```
-Usage: convert [options]... [FILE]...
-
-Options:
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path, required for temporary processing
-                        files.Will be automatically created if this option is
-                        not set.
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -o FILE, --output=FILE
-                        Path to the destination FILE.
-  -f FORMAT, --format=FORMAT
-                        Container format to use. Default is RVZ. [iso|gcz|wia|rvz]
-  -s, --scrub           Scrub junk data as part of conversion.
-  -b BLOCK_SIZE, --block_size=BLOCK_SIZE
-                        Block size for GCZ/WIA/RVZ formats, as an integer.
-                        Suggested value for RVZ: 131072 (128 KiB)
-  -c COMPRESSION, --compression=COMPRESSION
-                        Compression method to use when converting to WIA/RVZ.
-                        Suggested value for RVZ: zstd [none|zstd|bzip|lzma|lzma2]
-  -l COMPRESSION_LEVEL, --compression_level=COMPRESSION_LEVEL
-                        Level of compression for the selected method. Ignored
-                        if 'none'. Suggested value for zstd: 5
-```
-
-```
-Usage: verify [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -u USER, --user=USER  User folder path, required for temporary processing
-                        files.Will be automatically created if this option is
-                        not set.
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -a ALGORITHM, --algorithm=ALGORITHM
-                        Optional. Compute and print the digest using the
-                        selected algorithm, then exit. [crc32|md5|sha1|rchash]
-```
-
-```
-Usage: header [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -b, --block_size      Optional. Print the block size of GCZ/WIA/RVZ formats,
-then exit.
-  -c, --compression     Optional. Print the compression method of GCZ/WIA/RVZ
-                        formats, then exit.
-  -l, --compression_level
-                        Optional. Print the level of compression for WIA/RVZ
-                        formats, then exit.
-```
-
-```
-Usage: extract [options]...
-
-Options:
-  -h, --help            show this help message and exit
-  -i FILE, --input=FILE
-                        Path to disc image FILE.
-  -o FOLDER, --output=FOLDER
-                        Path to the destination FOLDER.
-  -p PARTITION, --partition=PARTITION
-                        Which specific partition you want to extract.
-  -s SINGLE, --single=SINGLE
-                        Which specific file/directory you want to extract.
-  -l, --list            List all files in volume/partition. Will print the
-                        directory/file specified with --single if defined.
-  -q, --quiet           Mute all messages except for errors.
-  -g, --gameonly        Only extracts the DATA partition.
-```
+- **JVM 单元测试（Formal 变体）**：`27/27` 全部通过（`HaokeCheatImporterTest`、`HaokeBackupHelperTest`、`HaokeLibraryStoreTest`、`LocalizedResourcesTest`、`HaokeUpdateTest`、`AppLanguageTest`、`GpuDriverMetadataTest`、`PoTranslationsTest`）。
+- **APK 校验**：`apksigner verify`（V2 通过）、`aapt2 dump badging`、`inspect_apk`（无远程弹窗/遥测）。
+- **真机测试**：同源码 `Haoke.5-QA` 构建在 OPPO PKG110（Android 17）完成 3 轮全链路界面与功能实测（含搜索/收藏、属性换封面、中文金手指导入、精简备份 UI、深色钛灰模式、横屏双栏掌机书架、游戏内 2.5D 快捷抽屉、实时速度与温度胶囊、6 槽即时存档实机写入），全程零崩溃。
+- **未测边界**：测试环境未连接实体蓝牙/USB 手柄且未载入大型商业 Wii ROM，「外接物理手柄自动隐匿触屏」与「Wii 商业游戏体感预设/摇晃快捷键」请在真实设备与游戏上按需体验。

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 浩科优化版：繁体中文系统（zh-TW/HK/MO 等）的启动器名称也使用简体中文名。
+     应用内文案由 AppLanguage 统一切换到简体中文资源（values-zh）。 -->
+<resources>
+    <string name="app_name">海豚模拟器</string>
+    <string name="app_name_qa">海豚模拟器 QA</string>
+</resources>

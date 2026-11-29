@@ -5,6 +5,19 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
+// Haoke community build identity (浩科优化版). Base: official Dolphin 2609b.
+// versionCode keeps the upstream ordering: the 2609b code in upstream's scheme (first-parent commit
+// count * 2; derived as official 2609a 43114 + 2 * the 10 hotfix commits = 43134) times 100 plus
+// the Haoke build number, so it never depends on a full git history.
+// -PhaokeStage=qa (default) builds the isolated QA test package that can coexist with the
+// official app and with a future formal Haoke build; -PhaokeStage=formal is for the formal stage.
+val haokeUpstreamVersion = "2609b"
+val haokeUpstreamVersionCode = 43134
+val haokeBuild = 5
+val haokeIsQa = (project.findProperty("haokeStage")?.toString() ?: "qa") != "formal"
+val haokeFormalCertSha256 = "00b08cf5d8ee48b38113b0f2a6bf24bee83fb262ec0286a2d0fa8fe3c2e19dcc"
+val haokeQaCertSha256 = "a1519f2f24b603f1cd5ab4e76ec440c5275036a8dfcc439eb1ab868f35d0ddb2"
+
 @Suppress("UnstableApiUsage")
 android {
     compileSdk = 37
@@ -40,23 +53,44 @@ android {
         minSdk = 24
         targetSdk = 37
 
-        versionCode = getBuildVersionCode()
+        // Upstream derives these from git (getBuildVersionCode()/getGitVersion()), which breaks in a
+        // shallow checkout and cannot express the Haoke build number.
+        versionCode = haokeUpstreamVersionCode * 100 + haokeBuild
 
-        versionName = getGitVersion()
+        versionName = "$haokeUpstreamVersion-Haoke.$haokeBuild" + if (haokeIsQa) "-QA" else ""
 
         buildConfigField("String", "GIT_HASH", "\"${getGitHash()}\"")
         buildConfigField("String", "BRANCH", "\"${getBranch()}\"")
+        buildConfigField("String", "HAOKE_UPDATE_SOFTWARE_ID", "\"bb2c161d7f24a99c\"")
+        buildConfigField("String", "HAOKE_UPDATE_CHANNEL", if (haokeIsQa) "\"qa\"" else "\"stable\"")
+        buildConfigField(
+            "String",
+            "HAOKE_CERT_SHA256",
+            "\"${if (haokeIsQa) haokeQaCertSha256 else haokeFormalCertSha256}\""
+        )
+
+        // Launcher label follows the system primary language through localized resources.
+        manifestPlaceholders["haokeAppLabel"] =
+            if (haokeIsQa) "@string/app_name_qa" else "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
         create("release") {
-            if (project.hasProperty("keystore")) {
-                storeFile = file(project.property("keystore")!!)
-                storePassword = project.property("storepass").toString()
-                keyAlias = project.property("keyalias").toString()
-                keyPassword = project.property("keypass").toString()
+            val ksPath = project.findProperty("keystore")?.toString()
+                ?: System.getenv("HAOKE_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = project.findProperty("storepass")?.toString()
+                    ?: System.getenv("HAOKE_STORE_PASS")
+                    ?: ""
+                keyAlias = project.findProperty("keyalias")?.toString()
+                    ?: System.getenv("HAOKE_KEY_ALIAS")
+                    ?: ""
+                keyPassword = project.findProperty("keypass")?.toString()
+                    ?: System.getenv("HAOKE_KEY_PASS")
+                    ?: storePassword
             }
         }
     }
@@ -65,11 +99,15 @@ android {
     buildTypes {
         // Signed by release key, allowing for upload to Play Store.
         release {
-            if (project.hasProperty("keystore")) {
+            val hasSigningKeystore = project.hasProperty("keystore")
+                || !System.getenv("HAOKE_KEYSTORE_PATH").isNullOrBlank()
+            if (hasSigningKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
 
             resValue("string", "app_name_suffixed", "Dolphin Emulator")
+            // Separate package so the Haoke build never replaces the official app or its data.
+            applicationIdSuffix = if (haokeIsQa) ".haoke.qa" else ".haoke"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -82,6 +120,7 @@ android {
         // Attaches "debug" suffix to version and package name, allowing installation alongside the release build.
         debug {
             resValue("string", "app_name_suffixed", "Dolphin Debug")
+            manifestPlaceholders["haokeAppLabel"] = "@string/app_name_suffixed"
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             isJniDebuggable = true
@@ -172,6 +211,13 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
 
     implementation(libs.accompanist)
+
+    // Haoke: Ed25519 signature verification for signed version update notifications (MIT license).
+    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
+
+    // Haoke: JVM unit tests for language selector, PO parser, GPU metadata and signed updates.
+    testImplementation(libs.junit4)
+    testImplementation("org.json:json:20240303")
 }
 
 fun getGitVersion(): String {

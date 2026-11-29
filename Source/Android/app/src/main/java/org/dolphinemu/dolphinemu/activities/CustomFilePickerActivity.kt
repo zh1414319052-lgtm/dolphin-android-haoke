@@ -8,8 +8,15 @@ import com.nononsenseapps.filepicker.AbstractFilePickerFragment
 import com.nononsenseapps.filepicker.FilePickerActivity
 import org.dolphinemu.dolphinemu.fragments.CustomFilePickerFragment
 import java.io.File
+import android.content.Context
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 class CustomFilePickerActivity : FilePickerActivity() {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private var extensions: HashSet<String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {

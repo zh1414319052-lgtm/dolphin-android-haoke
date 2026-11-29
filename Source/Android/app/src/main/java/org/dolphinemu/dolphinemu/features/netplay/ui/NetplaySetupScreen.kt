@@ -174,7 +174,7 @@ fun NetplaySetupScreen(
                 text = { Text(activeErrorDialog.message) },
                 confirmButton = {
                     TextButton(onClick = { activeErrorDialog.onDismissed.complete(Unit) }) {
-                        Text("Dismiss")
+                        Text(stringResource(R.string.netplay_error_dismiss))
                     }
                 },
                 onDismissRequest = { activeErrorDialog.onDismissed.complete(Unit) },

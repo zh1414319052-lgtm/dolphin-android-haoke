@@ -573,6 +573,17 @@ static void Run(JNIEnv* env, std::unique_ptr<BootParameters>&& boot, bool riivol
     while (Core::GetState(Core::System::GetInstance()) == Core::State::Starting)
       std::this_thread::sleep_for(std::chrono::milliseconds(WAIT_STEP));
   }
+  else
+  {
+    // Haoke build: say why the emulation screen closes instead of closing it silently.
+    jclass native_library = IDCache::GetNativeLibraryClass();
+    jmethodID show_boot_failure =
+        env->GetStaticMethodID(native_library, "showBootFailure", "()V");
+    if (show_boot_failure)
+      env->CallStaticVoidMethod(native_library, show_boot_failure);
+    else
+      env->ExceptionClear();
+  }
 
   s_is_booting.Clear();
   s_need_nonblocking_alert_msg = false;

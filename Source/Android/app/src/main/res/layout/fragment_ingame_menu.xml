@@ -2,114 +2,299 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
-    android:elevation="3dp"
-    tools:layout_width="250dp">
+    android:background="@color/haoke_console_bg"
+    android:elevation="6dp"
+    android:orientation="vertical"
+    tools:layout_width="264dp">
 
-    <TextView
-        android:id="@+id/text_game_title"
+    <!-- 方案 C 顶部游戏运行状态头：发光冰青指示灯 + 游戏名（紧凑横屏适配） -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="32dp"
-        android:layout_marginVertical="24dp"
-        android:ellipsize="end"
-        android:letterSpacing="0"
-        android:maxLines="@integer/game_title_lines"
-        android:textSize="20sp"
-        android:textColor="?attr/colorOnSurface"
-        android:textAlignment="viewStart"
-        tools:text="The Legend of Zelda: The Wind Waker" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp">
+
+        <View
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:background="@drawable/bg_console_led_cyan"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/text_game_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:letterSpacing="0"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textColor="@color/haoke_console_ink"
+                android:textSize="15.5sp"
+                android:textStyle="bold"
+                tools:text="塞尔达传说：天空之剑" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:includeFontPadding="false"
+                android:text="@string/haoke_ingame_running"
+                android:textColor="@color/haoke_console_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
 
     <com.google.android.material.divider.MaterialDivider
         android:id="@+id/divider"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp" />
 
+    <!-- 将快捷面板与功能列表统一置于滚动区内，横屏 360dp 高度下也清晰舒展 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
-        android:scrollbarSize="4dp"
-        android:fadeScrollbars="false">
+        android:fadeScrollbars="false"
+        android:scrollbarSize="4dp">
 
         <LinearLayout
-            android:id="@+id/layout_options"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="4dp">
 
-            <Button
-                android:id="@+id/menu_pause_emulation"
-                style="@style/InGameMenuOption"
-                android:text="@string/pause_emulation" />
+            <!-- 浩科5：游戏内 2.5D 高频快捷操作面板（独立于 layout_options，不影响原生 Button 绑定） -->
+            <LinearLayout
+                android:id="@+id/haoke_ingame_quick_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_console_recessed_field"
+                android:orientation="vertical"
+                android:padding="5dp">
 
-            <Button
-                android:id="@+id/menu_unpause_emulation"
-                style="@style/InGameMenuOption"
-                android:text="@string/unpause_emulation"
-                android:visibility="gone" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/menu_take_screenshot"
-                style="@style/InGameMenuOption"
-                android:text="@string/emulation_screenshot" />
+                    <TextView
+                        android:id="@+id/quick_btn_fast_forward"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_chip_normal"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="3dp"
+                        android:text="@string/haoke_quick_fast_forward"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/menu_quicksave"
-                style="@style/InGameMenuOption"
-                android:text="@string/emulation_quicksave"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/quick_btn_screenshot"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_chip_normal"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="3dp"
+                        android:text="@string/haoke_quick_screenshot"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/menu_quickload"
-                style="@style/InGameMenuOption"
-                android:text="@string/emulation_quickload"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/quick_btn_resolution"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_chip_normal"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="3dp"
+                        android:text="@string/haoke_res_1x"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
-            <Button
-                android:id="@+id/menu_emulation_save_root"
-                style="@style/InGameMenuOption"
-                android:text="@string/emulation_savestate"
-                android:visibility="gone" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/menu_emulation_load_root"
-                style="@style/InGameMenuOption"
-                android:text="@string/emulation_loadstate"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/quick_btn_perf_hud"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_chip_normal"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="3dp"
+                        android:text="@string/haoke_quick_perf_hud"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/menu_settings"
-                style="@style/InGameMenuOption"
-                android:text="@string/grid_menu_settings" />
+                    <TextView
+                        android:id="@+id/quick_btn_autosave"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_chip_normal"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="3dp"
+                        android:text="@string/haoke_quick_autosave"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/menu_overlay_controls"
-                style="@style/InGameMenuOption"
-                android:text="@string/emulation_overlay_controls" />
+                    <TextView
+                        android:id="@+id/quick_btn_control_preset"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_console_chip_normal"
+                        android:clickable="true"
+                        android:ellipsize="end"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="3dp"
+                        android:text="@string/haoke_quick_wii_preset"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
 
-            <Button
-                android:id="@+id/menu_refresh_wiimotes"
-                android:text="@string/emulation_refresh_wiimotes"
-                style="@style/InGameMenuOption" />
+            <!-- 保持全部直接子项为 Button 以 100% 兼容 MenuFragment 循环绑定 -->
+            <LinearLayout
+                android:id="@+id/layout_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_console_card"
+                android:orientation="vertical"
+                android:paddingVertical="4dp">
 
-            <Button
-                android:id="@+id/menu_change_disc"
-                android:text="@string/emulation_change_disc"
-                style="@style/InGameMenuOption" />
+                <Button
+                    android:id="@+id/menu_pause_emulation"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/pause_emulation" />
 
-            <Button
-                android:id="@+id/menu_skylanders"
-                android:text="@string/emulate_skylander_portal"
-                style="@style/InGameMenuOption" />
+                <Button
+                    android:id="@+id/menu_unpause_emulation"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/unpause_emulation"
+                    android:visibility="gone" />
 
-            <Button
-                android:id="@+id/menu_infinity_base"
-                android:text="@string/emulate_infinity_base"
-                style="@style/InGameMenuOption" />
+                <Button
+                    android:id="@+id/menu_take_screenshot"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_screenshot" />
+
+                <Button
+                    android:id="@+id/menu_quicksave"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_quicksave"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/menu_quickload"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_quickload"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/menu_emulation_save_root"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_savestate"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/menu_emulation_load_root"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_loadstate"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/menu_settings"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/grid_menu_settings" />
+
+                <Button
+                    android:id="@+id/menu_overlay_controls"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_overlay_controls" />
+
+                <Button
+                    android:id="@+id/menu_refresh_wiimotes"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_refresh_wiimotes" />
+
+                <Button
+                    android:id="@+id/menu_change_disc"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulation_change_disc" />
+
+                <Button
+                    android:id="@+id/menu_skylanders"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulate_skylander_portal" />
+
+                <Button
+                    android:id="@+id/menu_infinity_base"
+                    style="@style/InGameMenuOption"
+                    android:text="@string/emulate_infinity_base" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
@@ -118,12 +303,31 @@
     <com.google.android.material.divider.MaterialDivider
         android:id="@+id/divider_2"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
 
     <Button
         android:id="@+id/menu_exit"
         style="@style/InGameMenuOption"
-        android:layout_marginTop="@dimen/spacing_large"
-        android:text="@string/emulation_exit" />
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_console_btn_danger"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="0dp"
+        android:paddingLeft="14dp"
+        android:paddingTop="0dp"
+        android:paddingRight="14dp"
+        android:paddingBottom="0dp"
+        android:text="@string/emulation_exit"
+        android:textAlignment="center"
+        android:textColor="@color/haoke_console_danger"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

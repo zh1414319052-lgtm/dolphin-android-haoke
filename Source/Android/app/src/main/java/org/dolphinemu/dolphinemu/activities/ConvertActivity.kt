@@ -16,8 +16,14 @@ import org.dolphinemu.dolphinemu.fragments.ConvertFragment
 import org.dolphinemu.dolphinemu.fragments.ConvertFragment.Companion.newInstance
 import org.dolphinemu.dolphinemu.utils.InsetsHelper
 import org.dolphinemu.dolphinemu.utils.ThemeHelper
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 class ConvertActivity : AppCompatActivity() {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private lateinit var binding: ActivityConvertBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -16,6 +16,9 @@ import org.dolphinemu.dolphinemu.BuildConfig
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.databinding.DialogAboutBinding
 import org.dolphinemu.dolphinemu.databinding.DialogAboutTvBinding
+import org.dolphinemu.dolphinemu.ui.main.MainActivity
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
+import org.dolphinemu.dolphinemu.utils.HaokeMotion
 
 class AboutDialogFragment : BottomSheetDialogFragment() {
     private var _bindingMobile: DialogAboutBinding? = null
@@ -38,7 +41,11 @@ class AboutDialogFragment : BottomSheetDialogFragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        BottomSheetBehavior.from<View>(view.parent as View).state =
+        val sheetParent = view.parent as View
+        if (activity is AppCompatActivity) {
+            sheetParent.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+        BottomSheetBehavior.from(sheetParent).state =
             BottomSheetBehavior.STATE_EXPANDED
 
         val wark = resources.getString(R.string.wark)
@@ -59,10 +66,26 @@ class AboutDialogFragment : BottomSheetDialogFragment() {
             bindingMobile.websiteText.movementMethod = LinkMovementMethod.getInstance()
             bindingMobile.githubText.movementMethod = LinkMovementMethod.getInstance()
             bindingMobile.supportText.movementMethod = LinkMovementMethod.getInstance()
+            bindingMobile.haokeText.movementMethod = LinkMovementMethod.getInstance()
 
             bindingMobile.versionText.text = BuildConfig.VERSION_NAME
             bindingMobile.branchText.text = branch
             bindingMobile.revisionText.text = revision
+
+            HaokeFonts.applyTree(bindingMobile.root)
+            HaokeFonts.apply(bindingMobile.nameText, 700)
+            HaokeFonts.apply(bindingMobile.versionText, 600)
+            HaokeMotion.attachHardwarePress(bindingMobile.haokeText)
+            HaokeMotion.attachHardwarePress(bindingMobile.haokeCheckUpdatesButton)
+            HaokeMotion.attachHardwarePress(bindingMobile.websiteText)
+            HaokeMotion.attachHardwarePress(bindingMobile.githubText)
+            HaokeMotion.attachHardwarePress(bindingMobile.supportText)
+
+            bindingMobile.haokeCheckUpdatesButton.setOnClickListener {
+                val mainActivity = activity as? MainActivity
+                dismiss()
+                mainActivity?.checkForHaokeUpdates()
+            }
         } else {
             bindingTv.dolphinLogo.setOnLongClickListener {
                 Toast.makeText(requireContext(), wark, Toast.LENGTH_SHORT).show()
@@ -72,6 +95,7 @@ class AboutDialogFragment : BottomSheetDialogFragment() {
             bindingTv.websiteText.movementMethod = LinkMovementMethod.getInstance()
             bindingTv.githubText.movementMethod = LinkMovementMethod.getInstance()
             bindingTv.supportText.movementMethod = LinkMovementMethod.getInstance()
+            bindingTv.haokeText.movementMethod = LinkMovementMethod.getInstance()
 
             bindingTv.versionText.text = BuildConfig.VERSION_NAME
             bindingTv.branchText.text = branch

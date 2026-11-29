@@ -4,7 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_console_sheet_surface">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/about_sheet"
@@ -31,8 +32,8 @@
 
                 <ImageView
                     android:id="@+id/dolphin_logo"
-                    android:layout_width="192dp"
-                    android:layout_height="192dp"
+                    android:layout_width="128dp"
+                    android:layout_height="128dp"
                     android:layout_marginStart="@dimen/spacing_xtralarge"
                     android:clickable="true"
                     android:contentDescription="@string/about_dolphin_image"
@@ -40,7 +41,7 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="@+id/about_linear_layout"
-                    app:srcCompat="@drawable/ic_dolphin" />
+                    android:src="@drawable/ic_dolphin_console_badge" />
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:id="@+id/about_linear_layout"
@@ -164,6 +165,64 @@
                             app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <!-- Haoke: community build notice, Haoke Tools link, and manual signed update check. -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_large"
+                        android:background="@drawable/bg_console_haoke_notice"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/haoke_edition_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:focusable="false"
+                            android:text="@string/about_haoke_edition"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textSize="13.5sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:id="@+id/haoke_text"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_console_btn_primary"
+                                android:gravity="center"
+                                android:minHeight="44dp"
+                                android:text="@string/about_haoke_tools"
+                                android:textColor="#FFFFFFFF"
+                                android:textColorLink="#FFFFFFFF"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:id="@+id/haoke_check_updates_button"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_console_btn_secondary"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="44dp"
+                                android:text="@string/haoke_update_check_action"
+                                android:textColor="@color/haoke_console_ink"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                 </androidx.appcompat.widget.LinearLayoutCompat>
 

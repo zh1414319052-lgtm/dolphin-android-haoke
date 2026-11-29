@@ -1,0 +1,45 @@
+{
+  "sourceSkill": "apk-remote-popup",
+  "editionType": "haoke_optimized",
+  "platform": "Android",
+  "chineseName": "海豚模拟器",
+  "englishName": "Dolphin Emulator",
+  "downloadPage": "https://www.haoke.org/software/bb2c161d7f24a99c",
+  "upstream": "https://github.com/dolphin-emu/dolphin",
+  "upstreamVersion": "2609b",
+  "upstreamCommit": "3a5b3743b18da3e8f04cbc44f20dc50fbd3a9ef3",
+  "upstreamTransplants": [
+    "PR #14978 (CPU: Fix quickly-stopped games hanging Dolphin), merge be0e304c02, Source/Core/Core/HW/CPU.cpp identical to that commit",
+    "PR #14794 (Android: Use TitleDatabase for game list), 4 commits applied; CMakeLists hunk re-applied by hand"
+  ],
+  "applicationId": "org.dolphinemu.dolphinemu.haoke",
+  "versionName": "2609b-Haoke.5",
+  "versionCode": 4313405,
+  "apkFile": "海豚模拟器_2609b-Haoke.5_Android_正式版.apk",
+  "apkSha256": "e35fce3d1c125138a1a0168609f84d31c1d976e07bd8ee27b4f002dbda1c8ce6",
+  "apkBytes": 33589979,
+  "signingCertificateSha256": "00b08cf5d8ee48b38113b0f2a6bf24bee83fb262ec0286a2d0fa8fe3c2e19dcc",
+  "signedUpdateClient": {
+    "protocol": "Haoke Android v2 (Ed25519)",
+    "softwareId": "bb2c161d7f24a99c",
+    "channel": "stable",
+    "trustedKeyId": "haoke-updates-000ef7a45a5a58d5"
+  },
+  "license": "GPL-2.0-or-later (repository aggregate GPLv3-compatible) + Noto Sans SC (SIL OFL 1.1) + BouncyCastle bcprov-jdk18on (MIT)",
+  "haokeFixes": [
+    "Chinese/English primary-language localization + C++ PO core localization + localized app launcher name",
+    "Chinese UI language prefers Simplified Chinese GameTDB titles (UICommon GameFile::GetName(db, language) + jni/Localization)",
+    "Empty game library guidance + Scheme C 2.5D console UI redesign + matching 2.5D adaptive icon + Noto Sans SC OFL font",
+    "GPU driver meta.json parsing tolerant like other adrenotools emulators (issue 14170)",
+    "DolReader: accept a last section whose 32-byte aligned size runs past EOF (homebrew such as SuDokuL)",
+    "Boot failure toast instead of silently closing the emulation screen",
+    "Haoke Android v2 Ed25519 signed update client (quiet foreground check + About & overflow manual check)",
+    "Haoke 5: 6-slot 2.5D savestate thumbnail card wall (PixelCopy) + exit auto-save & Home quick-continue button",
+    "Haoke 5: Wii one-tap control presets + floating Shake shortcut + external gamepad auto-hide overlay + touch haptic feedback",
+    "Haoke 5: Home search + All/Favorites/Recent filters + gallery custom cover picker (SAF-proof HaokeCovers)",
+    "Haoke 5: In-game 2.5D quick toolbar (2x fast-forward, HD gallery screenshot, 1x/2x/3x resolution, FPS+temp HUD pill, auto-save toggle, Wii preset/haptics)",
+    "Haoke 5: Compact saves & config ZIP backup/restore (skips caches/shaders, merge-safe, Zip Slip protected)",
+    "Haoke 5: Chinese cheats importer from .txt/.ini file or clipboard (UTF-8/GB18030/GBK auto-decode, Gecko & AR)",
+    "Haoke 5: Landscape two-pane handheld console shelf + quick Light/Dark/System console theme switcher"
+  ]
+}

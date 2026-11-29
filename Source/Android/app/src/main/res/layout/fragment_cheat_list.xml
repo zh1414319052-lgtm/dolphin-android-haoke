@@ -4,7 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/haoke_console_bg">
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/cheats_warning"
@@ -27,8 +28,58 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cheats_warning"
-        app:layout_constraintBottom_toTopOf="@id/cheat_list"
+        app:layout_constraintBottom_toTopOf="@id/haoke_cheats_import_bar"
         tools:layout="@layout/fragment_cheat_warning" />
+
+    <!-- 浩科5：中文金手指快捷导入条（文件 .txt/.ini 或 剪贴板粘贴） -->
+    <LinearLayout
+        android:id="@+id/haoke_cheats_import_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/gfx_mods_warning">
+
+        <TextView
+            android:id="@+id/button_import_cheats_file"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_console_btn_primary"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingHorizontal="10dp"
+            android:text="@string/haoke_cheats_import_file"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/button_import_cheats_clipboard"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_console_btn_secondary"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingHorizontal="10dp"
+            android:text="@string/haoke_cheats_import_clipboard"
+            android:textColor="@color/haoke_console_ink"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/cheat_list"
@@ -37,7 +88,7 @@
         android:clipToPadding="false"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/gfx_mods_warning"
+        app:layout_constraintTop_toBottomOf="@id/haoke_cheats_import_bar"
         app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

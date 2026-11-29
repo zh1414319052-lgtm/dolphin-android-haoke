@@ -13,11 +13,18 @@ import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
 import org.dolphinemu.dolphinemu.utils.AppLinkHelper
 import org.dolphinemu.dolphinemu.utils.AppLinkHelper.PlayAction
 import org.dolphinemu.dolphinemu.utils.DirectoryInitialization
+import android.content.Context
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 /**
  * Linker between leanback homescreen and app
  */
 class AppLinkActivity : FragmentActivity() {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private lateinit var playAction: PlayAction
     private lateinit var afterDirectoryInitializationRunner: AfterDirectoryInitializationRunner
 

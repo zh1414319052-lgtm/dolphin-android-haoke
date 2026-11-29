@@ -1,5 +1,6 @@
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layout_emulation"
     android:layout_width="match_parent"
@@ -22,6 +23,40 @@
         android:layout_width="match_parent"
         android:focusable="true"
         android:focusableInTouchMode="true" />
+
+    <!-- 浩科5：性能与电池温度轻量状态胶囊（快捷栏一键开关） -->
+    <TextView
+        android:id="@+id/haoke_perf_hud_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="26dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/bg_console_hud_pill"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:paddingHorizontal="10dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        tools:text="1x · 36.2°C"
+        tools:visibility="visible" />
+
+    <!-- 浩科5：Wii 体感“摇晃”悬浮快捷键（Nunchuk / 横握模式下可一键触发摇晃） -->
+    <ImageButton
+        android:id="@+id/haoke_wii_shake_button"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/bg_console_shake_fab"
+        android:contentDescription="@string/haoke_wii_shake_button"
+        android:padding="12dp"
+        android:scaleType="centerInside"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_console_shake"
+        app:tint="#FFFFFFFF" />
 
     <Button
         android:id="@+id/done_control_config"

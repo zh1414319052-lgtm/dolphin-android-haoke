@@ -2,6 +2,8 @@
 
 package org.dolphinemu.dolphinemu.ui.platform
 
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
+
 /**
  * Abstraction for a screen representing a single platform's games.
  */
@@ -28,4 +30,14 @@ interface PlatformGamesView {
      * Re-fetches game metadata from the game file cache.
      */
     fun refetchMetadata()
+
+    /**
+     * Haoke Scheme C: switches between the Cover Flow shelf and 3-column grid views.
+     */
+    fun setGridMode(gridMode: Boolean) {}
+
+    /**
+     * Haoke 5: applies library search query and All / Favorites / Recent filter.
+     */
+    fun setLibraryFilter(query: String, filter: HaokeLibraryStore.LibraryFilter) {}
 }

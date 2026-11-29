@@ -4,7 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_console_sheet_surface">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/about_sheet"
@@ -19,146 +20,203 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="24dp"
-                android:paddingHorizontal="24dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="28dp">
 
-                <com.google.android.material.bottomsheet.BottomSheetDragHandleView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal" />
+                <View
+                    android:layout_width="46dp"
+                    android:layout_height="4.5dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_console_recessed_field" />
 
+                <!-- 同风格 2.5D 经典主机海豚应用图标 -->
                 <ImageView
                     android:id="@+id/dolphin_logo"
-                    android:layout_width="132dp"
-                    android:layout_height="132dp"
-                    android:focusable="true"
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:layout_gravity="center_horizontal"
                     android:clickable="true"
                     android:contentDescription="@string/about_dolphin_image"
-                    android:layout_gravity="center_horizontal"
-                    app:srcCompat="@drawable/ic_dolphin" />
+                    android:focusable="true"
+                    android:src="@drawable/ic_dolphin_console_badge" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/name_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="12dp"
                     android:gravity="center_horizontal"
-                    android:text="@string/about_dolphin"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Display3"
-                    android:textColor="?attr/colorOnSurface"
-                    android:layout_gravity="center_horizontal" />
+                    android:text="@string/app_name"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/version_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_large"
-                    android:gravity="center_horizontal"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Large"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textIsSelectable="true"
                     android:layout_gravity="center_horizontal"
-                    tools:text="5.0-XXXXX" />
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_console_version_plate"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:minHeight="24dp"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/haoke_console_ink"
+                    android:textIsSelectable="true"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    tools:text="2609b-Haoke.4-QA" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/branch_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_large"
-                    android:gravity="center_horizontal"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textIsSelectable="true"
                     android:layout_gravity="center_horizontal"
-                    tools:text="Branch:\nmaster" />
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_horizontal"
+                    android:textColor="@color/haoke_console_muted"
+                    android:textIsSelectable="true"
+                    android:textSize="12.5sp"
+                    tools:text="分支：2609b" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/revision_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="@dimen/spacing_large"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_horizontal"
-                    android:textColor="?attr/colorOnSurface"
+                    android:textColor="@color/haoke_console_muted"
                     android:textIsSelectable="true"
-                    tools:text="Revision:\nf4f94396e94dad9cd4d7d7fb6defa096966a4ab8" />
+                    android:textSize="12sp"
+                    tools:text="修订：3a5b3743b18d" />
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/about_dolphin_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_large"
-                    android:gravity="center_horizontal"
-                    android:text="@string/about_dolphin_description"
-                    android:textColor="?attr/colorOnSurface"
-                    android:focusable="false"
-                    android:layout_gravity="center_horizontal" />
-
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <!-- 开源项目说明内凹卡片 + 3 枚微凸小按钮 -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_large">
-
-                    <com.google.android.material.divider.MaterialDivider
-                        android:id="@+id/divider_1"
-                        android:layout_width="1dp"
-                        android:layout_height="0dp"
-                        android:layout_gravity="center_horizontal"
-                        android:focusable="false"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@+id/github_text"
-                        app:layout_constraintStart_toEndOf="@+id/website_text"
-                        app:layout_constraintTop_toTopOf="parent" />
-
-                    <com.google.android.material.divider.MaterialDivider
-                        android:id="@+id/divider_2"
-                        android:layout_width="1dp"
-                        android:layout_height="0dp"
-                        android:layout_gravity="center_horizontal"
-                        android:focusable="false"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@+id/support_text"
-                        app:layout_constraintStart_toEndOf="@+id/github_text"
-                        app:layout_constraintTop_toTopOf="parent" />
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_console_recessed_field"
+                    android:orientation="vertical"
+                    android:padding="14dp">
 
                     <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/website_text"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/about_dolphin_text"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
+                        android:focusable="false"
                         android:gravity="center_horizontal"
-                        android:text="@string/about_website"
-                        android:textColor="?attr/colorOnSurface"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@+id/github_text"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:text="@string/about_dolphin_description"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="13.5sp" />
 
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/website_text"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_console_btn_secondary"
+                            android:gravity="center"
+                            android:text="@string/about_website"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textColorLink="@color/haoke_console_ink"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/github_text"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginHorizontal="3dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_console_btn_secondary"
+                            android:gravity="center"
+                            android:text="@string/about_github"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textColorLink="@color/haoke_console_ink"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/support_text"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_console_btn_secondary"
+                            android:gravity="center"
+                            android:text="@string/about_support"
+                            android:textColor="@color/haoke_console_ink"
+                            android:textColorLink="@color/haoke_console_ink"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Haoke: 社区优化版说明与浩科工具站主入口 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_console_haoke_notice"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
                     <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/github_text"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/haoke_edition_text"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:text="@string/about_github"
-                        android:textColor="?attr/colorOnSurface"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:focusable="false"
+                        android:gravity="center_horizontal"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="@string/about_haoke_edition"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="13.5sp" />
 
                     <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/support_text"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:text="@string/about_support"
-                        android:textColor="?attr/colorOnSurface"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toEndOf="@+id/github_text"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        android:id="@+id/haoke_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_console_btn_primary"
+                        android:gravity="center"
+                        android:minHeight="46dp"
+                        android:text="@string/about_haoke_tools"
+                        android:textColor="#FFFFFFFF"
+                        android:textColorLink="#FFFFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/haoke_check_updates_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_console_btn_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:minHeight="44dp"
+                        android:text="@string/haoke_update_check_action"
+                        android:textColor="@color/haoke_console_ink"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 

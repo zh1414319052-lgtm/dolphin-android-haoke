@@ -28,6 +28,8 @@ class CheatsViewModel : ViewModel() {
     val cheatDeletedEvent: LiveData<Int?> get() = _cheatDeletedEvent
     private val _geckoCheatsDownloadedEvent = MutableLiveData<Int?>(null)
     val geckoCheatsDownloadedEvent: LiveData<Int?> get() = _geckoCheatsDownloadedEvent
+    private val _cheatsBatchUpdatedEvent = MutableLiveData<Boolean>(false)
+    val cheatsBatchUpdatedEvent: LiveData<Boolean> get() = _cheatsBatchUpdatedEvent
     private val _openDetailsViewEvent = MutableLiveData(false)
     val openDetailsViewEvent: LiveData<Boolean> get() = _openDetailsViewEvent
 
@@ -198,6 +200,37 @@ class CheatsViewModel : ViewModel() {
         }
 
         return cheatsAdded
+    }
+
+    fun addImportedCheats(newArCheats: List<ARCheat>, newGeckoCheats: List<GeckoCheat>): Int {
+        var added = 0
+        val existingArKeys = aRCheats.map { "${it.getName().trim()}|${it.getCode().trim()}" }.toMutableSet()
+        for (ar in newArCheats) {
+            val key = "${ar.getName().trim()}|${ar.getCode().trim()}"
+            if (existingArKeys.add(key)) {
+                ar.setChangedCallback { aRCheatsNeedSaving = true }
+                aRCheats.add(ar)
+                aRCheatsNeedSaving = true
+                added++
+            }
+        }
+
+        val existingGeckoKeys = geckoCheats.map { "${it.getName().trim()}|${it.getCode().trim()}" }.toMutableSet()
+        for (gecko in newGeckoCheats) {
+            val key = "${gecko.getName().trim()}|${gecko.getCode().trim()}"
+            if (existingGeckoKeys.add(key)) {
+                gecko.setChangedCallback { geckoCheatsNeedSaving = true }
+                geckoCheats.add(gecko)
+                geckoCheatsNeedSaving = true
+                added++
+            }
+        }
+
+        if (added > 0) {
+            _cheatsBatchUpdatedEvent.value = true
+            _cheatsBatchUpdatedEvent.value = false
+        }
+        return added
     }
 
     fun openDetailsView() {

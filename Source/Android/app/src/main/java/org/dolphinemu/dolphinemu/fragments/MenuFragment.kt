@@ -9,7 +9,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
 import androidx.annotation.ColorInt
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -22,6 +25,9 @@ import org.dolphinemu.dolphinemu.databinding.FragmentIngameMenuBinding
 import org.dolphinemu.dolphinemu.features.settings.model.AchievementModel
 import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
+import org.dolphinemu.dolphinemu.utils.HaokeMotion
 import org.dolphinemu.dolphinemu.utils.InsetsHelper
 import org.dolphinemu.dolphinemu.utils.ThemeHelper
 
@@ -82,6 +88,109 @@ class MenuFragment : Fragment(), View.OnClickListener {
         if (title != null) {
             binding.textGameTitle.text = title
         }
+
+        bindQuickToolbar()
+        HaokeFonts.applyTree(binding.root)
+        HaokeFonts.apply(binding.textGameTitle, 700)
+    }
+
+    private fun bindQuickToolbar() {
+        val act = activity as? EmulationActivity ?: return
+        val isWii = requireArguments().getBoolean(KEY_WII, true)
+
+        listOf(
+            binding.quickBtnFastForward,
+            binding.quickBtnScreenshot,
+            binding.quickBtnResolution,
+            binding.quickBtnPerfHud,
+            binding.quickBtnAutosave,
+            binding.quickBtnControlPreset
+        ).forEach { HaokeMotion.attachHardwarePress(it, 0.94f) }
+
+        binding.quickBtnFastForward.setOnClickListener {
+            act.toggleFastForward()
+            refreshQuickToolbarState()
+        }
+
+        binding.quickBtnScreenshot.setOnClickListener {
+            act.takeGalleryScreenshot()
+        }
+
+        binding.quickBtnResolution.setOnClickListener {
+            act.cycleQuickResolution()
+            refreshQuickToolbarState()
+        }
+
+        binding.quickBtnPerfHud.setOnClickListener {
+            act.togglePerfHud()
+            refreshQuickToolbarState()
+        }
+
+        binding.quickBtnAutosave.setOnClickListener {
+            val nowEnabled = !HaokeLibraryStore.isAutoSaveOnExitEnabled(requireContext())
+            HaokeLibraryStore.setAutoSaveOnExitEnabled(requireContext(), nowEnabled)
+            Toast.makeText(
+                requireContext(),
+                if (nowEnabled) R.string.haoke_toast_autosave_on else R.string.haoke_toast_autosave_off,
+                Toast.LENGTH_SHORT
+            ).show()
+            refreshQuickToolbarState()
+        }
+
+        binding.quickBtnControlPreset.setOnClickListener {
+            if (isWii) {
+                act.showWiiPresetDialog()
+            } else {
+                val nowEnabled = !HaokeLibraryStore.isTouchHapticEnabled(requireContext())
+                HaokeLibraryStore.setTouchHapticEnabled(requireContext(), nowEnabled)
+                Toast.makeText(
+                    requireContext(),
+                    if (nowEnabled) R.string.haoke_toast_haptic_on else R.string.haoke_toast_haptic_off,
+                    Toast.LENGTH_SHORT
+                ).show()
+                refreshQuickToolbarState()
+            }
+        }
+
+        refreshQuickToolbarState()
+    }
+
+    private fun refreshQuickToolbarState() {
+        if (_binding == null) return
+        val act = activity as? EmulationActivity ?: return
+        val ctx = requireContext()
+        val isWii = requireArguments().getBoolean(KEY_WII, true)
+
+        styleQuickChip(binding.quickBtnFastForward, act.isFastForwardActive())
+        styleQuickChip(binding.quickBtnScreenshot, false)
+
+        val scale = act.getQuickResolutionScale()
+        binding.quickBtnResolution.text = when (scale) {
+            1 -> getString(R.string.haoke_res_1x)
+            2 -> getString(R.string.haoke_res_2x)
+            else -> getString(R.string.haoke_res_3x)
+        }
+        styleQuickChip(binding.quickBtnResolution, scale >= 2)
+
+        styleQuickChip(binding.quickBtnPerfHud, HaokeLibraryStore.isPerfHudEnabled(ctx))
+        styleQuickChip(binding.quickBtnAutosave, HaokeLibraryStore.isAutoSaveOnExitEnabled(ctx))
+
+        if (isWii) {
+            binding.quickBtnControlPreset.setText(R.string.haoke_quick_wii_preset)
+            val preset = HaokeLibraryStore.getWiiPresetForGame(ctx, act.getCurrentGameIdOrFallback())
+            styleQuickChip(binding.quickBtnControlPreset, preset != HaokeLibraryStore.WiiControlPreset.CUSTOM)
+        } else {
+            binding.quickBtnControlPreset.setText(R.string.haoke_quick_haptic)
+            styleQuickChip(binding.quickBtnControlPreset, HaokeLibraryStore.isTouchHapticEnabled(ctx))
+        }
+    }
+
+    private fun styleQuickChip(view: TextView, active: Boolean) {
+        val inkColor = ContextCompat.getColor(requireContext(), R.color.haoke_console_ink)
+        view.setBackgroundResource(
+            if (active) R.drawable.bg_console_chip_selected else R.drawable.bg_console_chip_normal
+        )
+        view.setTextColor(if (active) android.graphics.Color.WHITE else inkColor)
     }
 
     private fun setInsets() =
@@ -125,6 +234,7 @@ class MenuFragment : Fragment(), View.OnClickListener {
         // will block the load and send a message to the screen.
         binding.menuQuickload.paint.isStrikeThruText = hardcoreEnabled
         binding.menuEmulationLoadRoot.paint.isStrikeThruText = hardcoreEnabled
+        refreshQuickToolbarState()
     }
 
     override fun onDestroyView() {

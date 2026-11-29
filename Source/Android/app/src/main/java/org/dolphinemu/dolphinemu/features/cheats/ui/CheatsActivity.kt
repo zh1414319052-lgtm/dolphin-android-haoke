@@ -2,15 +2,25 @@
 
 package org.dolphinemu.dolphinemu.features.cheats.ui
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorInt
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -28,16 +38,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.databinding.ActivityCheatsBinding
+import org.dolphinemu.dolphinemu.features.cheats.model.ARCheat
 import org.dolphinemu.dolphinemu.features.cheats.model.Cheat
 import org.dolphinemu.dolphinemu.features.cheats.model.CheatsViewModel
+import org.dolphinemu.dolphinemu.features.cheats.model.GeckoCheat
 import org.dolphinemu.dolphinemu.features.cheats.model.GeckoCheat.Companion.downloadCodes
 import org.dolphinemu.dolphinemu.features.settings.model.Settings
 import org.dolphinemu.dolphinemu.ui.TwoPaneOnBackPressedCallback
 import org.dolphinemu.dolphinemu.ui.main.MainPresenter
+import org.dolphinemu.dolphinemu.utils.HaokeCheatImporter
 import org.dolphinemu.dolphinemu.utils.InsetsHelper
 import org.dolphinemu.dolphinemu.utils.ThemeHelper
+import org.dolphinemu.dolphinemu.utils.AppLanguage
 
 class CheatsActivity : AppCompatActivity(), PanelSlideListener {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private var gameId: String? = null
     private var gameTdbId: String? = null
     private var revision = 0
@@ -48,6 +67,143 @@ class CheatsActivity : AppCompatActivity(), PanelSlideListener {
     private var cheatDetailsLastFocus: View? = null
 
     private lateinit var binding: ActivityCheatsBinding
+
+    private val requestImportCheatsFile = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            importCheatsFromUri(uri)
+        }
+    }
+
+    fun launchImportCheatsFromFile() {
+        requestImportCheatsFile.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
+    }
+
+    fun showImportCheatsFromClipboardDialog() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val initialText = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+
+        val density = resources.displayMetrics.density
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padH = (20 * density).toInt()
+            val padTop = (10 * density).toInt()
+            setPadding(padH, padTop, padH, (4 * density).toInt())
+        }
+
+        val radioGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+        }
+        val rbGecko = RadioButton(this).apply {
+            id = View.generateViewId()
+            setText(R.string.haoke_cheats_type_gecko)
+            isChecked = true
+        }
+        val rbAr = RadioButton(this).apply {
+            id = View.generateViewId()
+            setText(R.string.haoke_cheats_type_ar)
+        }
+        radioGroup.addView(rbGecko)
+        radioGroup.addView(rbAr)
+
+        val editText = EditText(this).apply {
+            setText(initialText)
+            setHint(R.string.haoke_cheats_paste_hint)
+            minLines = 6
+            maxLines = 12
+            gravity = Gravity.TOP or Gravity.START
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            textSize = 13f
+        }
+
+        container.addView(radioGroup)
+        container.addView(editText)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.haoke_cheats_import_clipboard)
+            .setView(container)
+            .setPositiveButton(R.string.haoke_cheats_import_confirm) { _, _ ->
+                val raw = editText.text?.toString().orEmpty()
+                val defaultType = if (rbAr.isChecked) {
+                    HaokeCheatImporter.CheatType.ACTION_REPLAY
+                } else {
+                    HaokeCheatImporter.CheatType.GECKO
+                }
+                applyImportedCheatText(raw, defaultType)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun importCheatsFromUri(uri: Uri) {
+        lifecycleScope.launch {
+            val rawText = withContext(Dispatchers.IO) {
+                try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        HaokeCheatImporter.decodeBytes(input.readBytes())
+                    }
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            if (rawText == null) {
+                Toast.makeText(this@CheatsActivity, R.string.haoke_cheats_import_read_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            applyImportedCheatText(rawText, HaokeCheatImporter.CheatType.GECKO)
+        }
+    }
+
+    private fun applyImportedCheatText(
+        rawText: String,
+        defaultType: HaokeCheatImporter.CheatType
+    ) {
+        val parsed = HaokeCheatImporter.parse(rawText, defaultType)
+        if (parsed.cheats.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.haoke_cheats_import_empty)
+                .setPositiveButton(R.string.ok, null)
+                .show()
+            return
+        }
+
+        val arList = ArrayList<ARCheat>()
+        val geckoList = ArrayList<GeckoCheat>()
+        for (entry in parsed.cheats) {
+            when (entry.type) {
+                HaokeCheatImporter.CheatType.GECKO -> {
+                    val gecko = GeckoCheat()
+                    if (gecko.setCheat(entry.name, entry.creator, entry.notes, entry.code) == Cheat.TRY_SET_SUCCESS) {
+                        if (entry.enabledByDefault) gecko.setEnabled(true)
+                        geckoList.add(gecko)
+                    }
+                }
+                HaokeCheatImporter.CheatType.ACTION_REPLAY -> {
+                    val ar = ARCheat()
+                    if (ar.setCheat(entry.name, "", "", entry.code) == Cheat.TRY_SET_SUCCESS) {
+                        if (entry.enabledByDefault) ar.setEnabled(true)
+                        arList.add(ar)
+                    }
+                }
+            }
+        }
+
+        val validCount = arList.size + geckoList.size
+        val addedCount = viewModel.addImportedCheats(arList, geckoList)
+        val gid = gameId
+        if (addedCount > 0 && !gid.isNullOrBlank()) {
+            viewModel.saveIfNeeded(gid, revision)
+        }
+
+        val message = getString(R.string.haoke_cheats_import_summary, validCount, addedCount)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.haoke_cheats_import_result_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeHelper.setTheme(this)

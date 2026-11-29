@@ -62,7 +62,10 @@ class GameCoverFetcher(
 }
 
 class GameCoverKeyer : Keyer<GameFile> {
-    override fun key(data: GameFile, options: Options): String = data.getGameId() + data.getPath()
+    override fun key(data: GameFile, options: Options): String {
+        val stamp = CoilUtils.getHaokeCustomCoverStamp(data)
+        return "${data.getGameId()}|${data.getPath()}|$stamp"
+    }
 }
 
 object CoilUtils {
@@ -77,6 +80,18 @@ object CoilUtils {
                 .build()
         }
         .build()
+
+    fun getHaokeCustomCoverStamp(gameFile: GameFile): Long {
+        if (!DirectoryInitialization.areDolphinDirectoriesReady()) return 0L
+        val userDir = DirectoryInitialization.getUserDirectory() ?: return 0L
+        val file = HaokeLibraryStore.getCustomCoverFile(userDir, gameFile.getGameId(), gameFile.getPath())
+        return if (file.isFile) file.lastModified() else 0L
+    }
+
+    fun invalidateCoverCache() {
+        imageLoader.memoryCache?.clear()
+        DolphinApplication.getAppContext().imageLoader.memoryCache?.clear()
+    }
 
     fun loadGameCover(
         gameViewHolder: GameViewHolder?,
@@ -109,6 +124,20 @@ object CoilUtils {
     }
 
     fun findCustomCover(gameFile: GameFile): Uri? {
+        if (DirectoryInitialization.areDolphinDirectoriesReady()) {
+            val userDir = DirectoryInitialization.getUserDirectory()
+            if (!userDir.isNullOrBlank()) {
+                val haokeCover = HaokeLibraryStore.getCustomCoverFile(
+                    userDir,
+                    gameFile.getGameId(),
+                    gameFile.getPath()
+                )
+                if (haokeCover.isFile && haokeCover.length() > 0L) {
+                    return Uri.fromFile(haokeCover)
+                }
+            }
+        }
+
         val customCoverPath = gameFile.customCoverPath
         var customCoverUri: Uri? = null
         var customCoverExists = false

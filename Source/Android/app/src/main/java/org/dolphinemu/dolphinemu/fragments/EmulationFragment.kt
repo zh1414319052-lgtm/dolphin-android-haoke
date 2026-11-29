@@ -3,9 +3,17 @@
 package org.dolphinemu.dolphinemu.fragments
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.BatteryManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
@@ -17,24 +25,39 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.dolphinemu.dolphinemu.NativeLibrary
+import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.activities.EmulationActivity
 import org.dolphinemu.dolphinemu.databinding.FragmentEmulationBinding
 import org.dolphinemu.dolphinemu.features.netplay.NetplayManager
 import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
+import org.dolphinemu.dolphinemu.features.settings.model.FloatSetting
 import org.dolphinemu.dolphinemu.features.settings.model.Settings
 import org.dolphinemu.dolphinemu.overlay.InputOverlay
 import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
+import org.dolphinemu.dolphinemu.utils.HaokeMotion
 import org.dolphinemu.dolphinemu.utils.Log
 import java.io.File
+import java.util.Locale
 
 class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private var inputOverlay: InputOverlay? = null
 
     private var gamePaths: Array<String>? = null
     private var riivolution = false
+    private var initialSavestatePath: String? = null
     private var runWhenSurfaceIsValid = false
     private var loadPreviousTemporaryState = false
     private var launchSystemMenu = false
+
+    private val hudHandler = Handler(Looper.getMainLooper())
+    private val hudUpdater = object : Runnable {
+        override fun run() {
+            updatePerfHudText()
+            hudHandler.postDelayed(this, 2000L)
+        }
+    }
 
     private var emulationActivity: EmulationActivity? = null
 
@@ -60,6 +83,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             gamePaths = getStringArray(KEY_GAMEPATHS)
             riivolution = getBoolean(KEY_RIIVOLUTION)
             launchSystemMenu = getBoolean(KEY_SYSTEM_MENU)
+            initialSavestatePath = getString(KEY_INITIAL_SAVESTATE)
         }
     }
 
@@ -80,6 +104,18 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         val doneButton = binding.doneControlConfig
         doneButton?.setOnClickListener { stopConfiguringControls() }
 
+        binding.haokePerfHudPill?.let { HaokeFonts.apply(it, 700) }
+        binding.haokeWiiShakeButton?.let { btn ->
+            HaokeMotion.attachHardwarePress(btn, 0.88f)
+            btn.setOnClickListener { v ->
+                if (HaokeLibraryStore.isTouchHapticEnabled(v.context)) {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                }
+                emulationActivity?.triggerWiiShakePulse()
+            }
+        }
+        updateHaokeOverlaysVisibility()
+
         if (inputOverlay != null) {
             view.post {
                 val overlayX = inputOverlay!!.left
@@ -97,6 +133,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     }
 
     override fun onDestroyView() {
+        hudHandler.removeCallbacks(hudUpdater)
         super.onDestroyView()
         _binding = null
     }
@@ -106,6 +143,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         if (NativeLibrary.IsGameMetadataValid()) {
             inputOverlay?.refreshControls()
         }
+        updateHaokeOverlaysVisibility()
+        hudHandler.removeCallbacks(hudUpdater)
+        if (HaokeLibraryStore.isPerfHudEnabled(requireContext())) {
+            hudHandler.post(hudUpdater)
+        }
 
         AfterDirectoryInitializationRunner().runWithLifecycle(this) {
             run(emulationActivity!!.isActivityRecreated)
@@ -113,6 +155,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     }
 
     override fun onPause() {
+        hudHandler.removeCallbacks(hudUpdater)
         if (NativeLibrary.IsRunningAndUnpaused() && !NativeLibrary.IsShowingAlertMessage()) {
             Log.debug("[EmulationFragment] Pausing emulation.")
             NativeLibrary.PauseEmulation(true)
@@ -140,7 +183,94 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     fun initInputPointer() = inputOverlay?.initTouchPointer()
 
-    fun refreshInputOverlay() = inputOverlay?.refreshControls()
+    fun refreshInputOverlay() {
+        inputOverlay?.refreshControls()
+        updateHaokeOverlaysVisibility()
+    }
+
+    fun updateHaokeOverlaysVisibility() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val perfOn = HaokeLibraryStore.isPerfHudEnabled(ctx)
+        b.haokePerfHudPill?.visibility = if (perfOn) View.VISIBLE else View.GONE
+        hudHandler.removeCallbacks(hudUpdater)
+        if (perfOn) {
+            hudHandler.post(hudUpdater)
+        }
+
+        val showTouch = BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean
+        val isWii = NativeLibrary.IsGameMetadataValid() && NativeLibrary.IsEmulatingWii()
+        val overlayType = if (isWii) InputOverlay.configuredControllerType else InputOverlay.OVERLAY_NONE
+        val needShake = isWii &&
+            showTouch &&
+            HaokeLibraryStore.isShakeShortcutEnabled(ctx) &&
+            (overlayType == InputOverlay.OVERLAY_WIIMOTE ||
+                overlayType == InputOverlay.OVERLAY_WIIMOTE_SIDEWAYS ||
+                overlayType == InputOverlay.OVERLAY_WIIMOTE_NUNCHUK)
+        b.haokeWiiShakeButton?.visibility = if (needShake) View.VISIBLE else View.GONE
+    }
+
+    private fun updatePerfHudText() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val batteryIntent = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val tenths = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+        val tempC = tenths / 10.0f
+        val speed = try {
+            FloatSetting.MAIN_EMULATION_SPEED.float
+        } catch (_: Throwable) {
+            1.0f
+        }
+        val speedLabel = when {
+            speed <= 0f -> "MAX"
+            speed >= 1.75f -> "2x"
+            else -> "1x"
+        }
+        b.haokePerfHudPill?.text = if (tenths > 0) {
+            String.format(Locale.US, "%s · %.1f°C", speedLabel, tempC)
+        } else {
+            speedLabel
+        }
+    }
+
+    fun captureSurfaceBitmap(onResult: (Bitmap?) -> Unit) {
+        val b = _binding
+        if (b == null) {
+            onResult(null)
+            return
+        }
+        val surfaceView = b.surfaceEmulation
+        val w = surfaceView.width
+        val h = surfaceView.height
+        if (w <= 0 || h <= 0 || !surfaceView.holder.surface.isValid) {
+            onResult(null)
+            return
+        }
+        val targetBitmap = try {
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        } catch (_: Throwable) {
+            onResult(null)
+            return
+        }
+        try {
+            PixelCopy.request(
+                surfaceView,
+                targetBitmap,
+                { copyResult ->
+                    if (copyResult == PixelCopy.SUCCESS) {
+                        onResult(targetBitmap)
+                    } else {
+                        targetBitmap.recycle()
+                        onResult(null)
+                    }
+                },
+                Handler(Looper.getMainLooper())
+            )
+        } catch (_: Throwable) {
+            targetBitmap.recycle()
+            onResult(null)
+        }
+    }
 
     fun refreshOverlayPointer() = inputOverlay?.refreshOverlayPointer()
 
@@ -248,7 +378,13 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     val paths = requireNotNull(gamePaths) {
                         "Cannot start emulation without any game paths"
                     }
-                    NativeLibrary.Run(paths, riivolution)
+                    val autoState = initialSavestatePath
+                    initialSavestatePath = null
+                    if (!autoState.isNullOrBlank() && File(autoState).isFile) {
+                        NativeLibrary.Run(paths, riivolution, autoState, false)
+                    } else {
+                        NativeLibrary.Run(paths, riivolution)
+                    }
                 }
                 EmulationActivity.stopIgnoringLaunchRequests()
             }, "NativeEmulation")
@@ -270,15 +406,22 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         private const val KEY_GAMEPATHS = "gamepaths"
         private const val KEY_RIIVOLUTION = "riivolution"
         private const val KEY_SYSTEM_MENU = "systemMenu"
+        private const val KEY_INITIAL_SAVESTATE = "initialSavestate"
 
         fun newInstance(
-            gamePaths: Array<String>?, riivolution: Boolean, systemMenu: Boolean
+            gamePaths: Array<String>?,
+            riivolution: Boolean,
+            systemMenu: Boolean,
+            initialSavestatePath: String? = null
         ): EmulationFragment {
             val args = Bundle()
             args.apply {
                 putStringArray(KEY_GAMEPATHS, gamePaths)
                 putBoolean(KEY_RIIVOLUTION, riivolution)
                 putBoolean(KEY_SYSTEM_MENU, systemMenu)
+                if (!initialSavestatePath.isNullOrBlank()) {
+                    putString(KEY_INITIAL_SAVESTATE, initialSavestatePath)
+                }
             }
             val fragment = EmulationFragment()
             fragment.arguments = args

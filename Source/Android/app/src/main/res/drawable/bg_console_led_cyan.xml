@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wii 冰青发光主机指示灯 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:gradientRadius="10dp"
+                android:centerColor="@color/haoke_console_wii_cyan_glow"
+                android:endColor="#0026C6EA"
+                android:type="radial" />
+            <size android:width="18dp" android:height="18dp" />
+        </shape>
+    </item>
+    <item android:bottom="4dp" android:left="4dp" android:right="4dp" android:top="4dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/haoke_console_wii_cyan" />
+            <stroke android:width="1dp" android:color="#80FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

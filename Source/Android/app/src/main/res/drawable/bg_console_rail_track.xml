@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 实体凹槽式主机平台切换滑轨底盘 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 外缘微亮倒角 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/haoke_console_border_light" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- 凹槽阴影边 -->
+    <item android:bottom="1.5dp" android:left="1dp" android:right="1dp" android:top="0.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/haoke_console_recess_bottom"
+                android:startColor="@color/haoke_console_recess_top" />
+            <stroke android:width="1dp" android:color="@color/haoke_console_border_mid" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>

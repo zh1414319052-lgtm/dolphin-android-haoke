@@ -18,6 +18,8 @@ import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.databinding.FragmentCheatListBinding
 import org.dolphinemu.dolphinemu.features.cheats.model.CheatsViewModel
 import org.dolphinemu.dolphinemu.features.settings.ui.SettingsDividerItemDecoration
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
+import org.dolphinemu.dolphinemu.utils.HaokeMotion
 
 class CheatListFragment : Fragment() {
     private var _binding: FragmentCheatListBinding? = null
@@ -49,6 +51,18 @@ class CheatListFragment : Fragment() {
             )
         binding.cheatsWarning.setBackgroundColor(color)
         binding.gfxModsWarning.setBackgroundColor(color)
+
+        HaokeFonts.apply(binding.buttonImportCheatsFile, 700)
+        HaokeFonts.apply(binding.buttonImportCheatsClipboard, 700)
+        HaokeMotion.attachHardwarePress(binding.buttonImportCheatsFile, 0.96f)
+        HaokeMotion.attachHardwarePress(binding.buttonImportCheatsClipboard, 0.96f)
+
+        binding.buttonImportCheatsFile.setOnClickListener {
+            activity.launchImportCheatsFromFile()
+        }
+        binding.buttonImportCheatsClipboard.setOnClickListener {
+            activity.showImportCheatsFromClipboardDialog()
+        }
 
         setInsets()
     }

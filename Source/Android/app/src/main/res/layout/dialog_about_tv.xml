@@ -161,6 +161,28 @@
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
+                <!-- Haoke: community build notice and Haoke Tools link (opens the external browser on tap). -->
+                <TextView
+                    android:id="@+id/haoke_edition_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_large"
+                    android:layout_gravity="center_horizontal"
+                    android:gravity="center_horizontal"
+                    android:focusable="false"
+                    android:text="@string/about_haoke_edition"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <TextView
+                    android:id="@+id/haoke_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:text="@string/about_haoke_tools"
+                    android:textColor="?attr/colorOnSurface" />
+
             </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.core.widget.NestedScrollView>

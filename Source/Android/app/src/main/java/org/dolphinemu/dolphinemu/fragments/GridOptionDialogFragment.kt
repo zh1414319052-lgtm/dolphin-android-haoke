@@ -14,6 +14,7 @@ import org.dolphinemu.dolphinemu.databinding.FragmentGridOptionsBinding
 import org.dolphinemu.dolphinemu.databinding.FragmentGridOptionsTvBinding
 import org.dolphinemu.dolphinemu.features.settings.model.NativeConfig
 import org.dolphinemu.dolphinemu.ui.main.MainView
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
 
 class GridOptionDialogFragment : BottomSheetDialogFragment() {
 
@@ -44,7 +45,12 @@ class GridOptionDialogFragment : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         // Ensure the dialog is expanded in landscape by default
-        BottomSheetBehavior.from<View>(view.parent as View).state =
+        val sheetParent = view.parent as View
+        if (activity is AppCompatActivity) {
+            sheetParent.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            HaokeFonts.applyTree(mBindingMobile.root)
+        }
+        BottomSheetBehavior.from(sheetParent).state =
             BottomSheetBehavior.STATE_EXPANDED
 
         if (activity is AppCompatActivity) {

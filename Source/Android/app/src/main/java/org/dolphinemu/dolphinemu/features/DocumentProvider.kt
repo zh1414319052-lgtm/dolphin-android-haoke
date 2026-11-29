@@ -61,7 +61,7 @@ class DocumentProvider : DocumentsProvider() {
 
         result.newRow().apply {
             add(DocumentsContract.Root.COLUMN_ROOT_ID, ROOT_ID)
-            add(DocumentsContract.Root.COLUMN_TITLE, context!!.getString(R.string.app_name_suffixed))
+            add(DocumentsContract.Root.COLUMN_TITLE, rootTitle())
             add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_dolphin)
             add(
                 DocumentsContract.Root.COLUMN_FLAGS,
@@ -159,6 +159,14 @@ class DocumentProvider : DocumentsProvider() {
         return pathToDocumentId(dest)
     }
 
+    // Haoke: show the same localized name as the launcher (follows the system primary language
+    // through the application resources) instead of the untranslated build-type name.
+    private fun rootTitle(): String {
+        val ctx = context!!
+        val labelRes = ctx.applicationInfo.labelRes
+        return if (labelRes != 0) ctx.getString(labelRes) else ctx.getString(R.string.app_name_suffixed)
+    }
+
     private fun refreshDocument(parentDocumentId: String) {
         val parentUri: Uri =
                 DocumentsContract.buildChildDocumentsUri(
@@ -185,7 +193,7 @@ class DocumentProvider : DocumentsProvider() {
         }
 
         val name = if (file == rootDirectory) {
-            context!!.getString(R.string.app_name_suffixed)
+            rootTitle()
         } else {
             file.name
         }

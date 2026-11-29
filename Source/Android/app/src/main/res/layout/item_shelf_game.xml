@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 方案 C 收藏台单款 2.5D 实体游戏光盘盒项 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingHorizontal="6dp"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+        android:id="@+id/shelf_case_frame"
+        android:layout_width="168dp"
+        android:layout_height="224dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_console_disc_case"
+        android:clipChildren="true"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="5dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="8dp">
+
+        <!-- 实体主机光盘盒顶部盒脊（Wii 陶瓷白 / GameCube 靛蓝紫 / WiiWare 冰青） -->
+        <LinearLayout
+            android:id="@+id/shelf_case_spine"
+            android:layout_width="match_parent"
+            android:layout_height="23dp"
+            android:background="@color/haoke_console_card_top"
+            android:gravity="center_vertical|end"
+            android:orientation="horizontal"
+            android:paddingHorizontal="9dp">
+
+            <View
+                android:id="@+id/shelf_case_spine_bar"
+                android:layout_width="0dp"
+                android:layout_height="2dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@color/haoke_console_wii_cyan" />
+
+            <TextView
+                android:id="@+id/shelf_case_spine_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/haoke_console_muted"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="Wii" />
+        </LinearLayout>
+
+        <!-- 盒装封面画框 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/haoke_console_recess_bottom">
+
+            <ImageView
+                android:id="@+id/image_shelf_cover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <!-- 无封面时的精致盒装标题排版（回退态绝不丑陋） -->
+            <LinearLayout
+                android:id="@+id/shelf_cover_fallback"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_console_btn_primary"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:alpha="0.88"
+                    android:importantForAccessibility="no"
+                    app:srcCompat="@drawable/ic_dolphin_silhouette"
+                    app:tint="#FFFFFFFF" />
+
+                <TextView
+                    android:id="@+id/text_shelf_fallback_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="3"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    tools:text="塞尔达传说：天空之剑" />
+
+                <TextView
+                    android:id="@+id/text_shelf_fallback_id"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="11.5sp"
+                    tools:text="SOUJ01" />
+            </LinearLayout>
+        </FrameLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

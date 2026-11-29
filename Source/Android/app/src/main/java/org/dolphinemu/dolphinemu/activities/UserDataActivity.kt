@@ -35,12 +35,24 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.system.exitProcess
+import org.dolphinemu.dolphinemu.utils.AppLanguage
+import org.dolphinemu.dolphinemu.utils.HaokeBackupHelper
+import org.dolphinemu.dolphinemu.utils.HaokeFonts
+import org.dolphinemu.dolphinemu.utils.HaokeMotion
 
 class UserDataActivity : AppCompatActivity(), ThemeProvider {
+    // Haoke: show the language chosen from the system primary language (see AppLanguage).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private lateinit var taskViewModel: TaskViewModel
 
     private lateinit var mBinding: ActivityUserDataBinding
@@ -80,6 +92,49 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
         }
     }
 
+    private val requestCompactExport = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            taskViewModel.clear()
+            taskViewModel.task = { exportCompactUserData(uri) }
+
+            val arguments = Bundle()
+            arguments.putInt(TaskDialog.KEY_TITLE, R.string.export_in_progress)
+            arguments.putInt(TaskDialog.KEY_MESSAGE, 0)
+            arguments.putBoolean(TaskDialog.KEY_CANCELLABLE, true)
+
+            val dialog = TaskDialog()
+            dialog.arguments = arguments
+            dialog.show(supportFragmentManager, TaskDialog.TAG)
+        }
+    }
+
+    private val requestCompactImport = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.haoke_compact_backup_import_confirm_title)
+                .setMessage(R.string.haoke_compact_backup_import_confirm_msg)
+                .setPositiveButton(R.string.yes) { _, _ ->
+                    taskViewModel.clear()
+                    taskViewModel.task = { importCompactUserData(uri) }
+
+                    val arguments = Bundle()
+                    arguments.putInt(TaskDialog.KEY_TITLE, R.string.import_in_progress)
+                    arguments.putInt(TaskDialog.KEY_MESSAGE, 0)
+                    arguments.putBoolean(TaskDialog.KEY_CANCELLABLE, false)
+
+                    val dialog = TaskDialog()
+                    dialog.arguments = arguments
+                    dialog.show(supportFragmentManager, TaskDialog.TAG)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         taskViewModel = ViewModelProvider(this)[TaskViewModel::class.java]
 
@@ -116,6 +171,21 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
         mBinding.buttonExportUserData.setOnClickListener { exportUserData() }
 
         mBinding.buttonResetSettings.setOnClickListener { confirmResetSettings() }
+
+        mBinding.buttonHaokeCompactExport.setOnClickListener {
+            val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+            requestCompactExport.launch("dolphin-haoke-saves-$stamp.zip")
+        }
+        mBinding.buttonHaokeCompactImport.setOnClickListener {
+            requestCompactImport.launch(arrayOf("application/zip", "application/octet-stream"))
+        }
+
+        HaokeFonts.applyTree(mBinding.userDataRoot)
+        HaokeFonts.apply(mBinding.textCompactBackupTitle, 700)
+        HaokeFonts.apply(mBinding.buttonHaokeCompactExport, 700)
+        HaokeFonts.apply(mBinding.buttonHaokeCompactImport, 700)
+        HaokeMotion.attachHardwarePress(mBinding.buttonHaokeCompactExport, 0.96f)
+        HaokeMotion.attachHardwarePress(mBinding.buttonHaokeCompactImport, 0.96f)
 
         setSupportActionBar(mBinding.toolbarUserData)
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
@@ -344,6 +414,44 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
             return R.string.user_data_export_failure
         }
         return R.string.user_data_export_success
+    }
+
+    private fun exportCompactUserData(destination: Uri): Int {
+        return try {
+            val userDir = File(DirectoryInitialization.getUserDirectory())
+            contentResolver.openOutputStream(destination)?.use { os ->
+                HaokeBackupHelper.exportCompactZip(userDir, os) { taskViewModel.cancelled }
+            } ?: return R.string.user_data_export_failure
+            R.string.haoke_compact_backup_export_success
+        } catch (e: Throwable) {
+            Log.error("Compact backup export failed: ${e.message}")
+            R.string.user_data_export_failure
+        }
+    }
+
+    private fun importCompactUserData(source: Uri): Int {
+        return try {
+            val valid = contentResolver.openInputStream(source)?.use { input ->
+                HaokeBackupHelper.isValidBackupZip(input)
+            } ?: false
+            if (!valid) {
+                return R.string.user_data_import_invalid_file
+            }
+
+            val userDir = File(DirectoryInitialization.getUserDirectory())
+            contentResolver.openInputStream(source)?.use { input ->
+                HaokeBackupHelper.importCompactZip(userDir, input) { taskViewModel.cancelled }
+            } ?: return R.string.user_data_import_failure
+
+            DirectoryInitialization.getGameListCache().delete()
+            taskViewModel.onResultDismiss = {
+                exitProcess(0)
+            }
+            R.string.haoke_compact_backup_import_success
+        } catch (e: Throwable) {
+            Log.error("Compact backup import failed: ${e.message}")
+            R.string.user_data_import_failure
+        }
     }
 
     @Throws(IOException::class)
