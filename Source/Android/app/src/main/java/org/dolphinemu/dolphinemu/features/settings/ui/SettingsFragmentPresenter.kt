@@ -21,6 +21,8 @@ import kotlinx.coroutines.withContext
 import org.dolphinemu.dolphinemu.NativeLibrary
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.activities.UserDataActivity
+import org.dolphinemu.dolphinemu.dialogs.HaokeHotkeysDialog
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
 import org.dolphinemu.dolphinemu.features.input.model.ControlGroupEnabledSetting
 import org.dolphinemu.dolphinemu.features.input.model.InputMappingBooleanSetting
 import org.dolphinemu.dolphinemu.features.input.model.InputMappingDoubleSetting
@@ -352,6 +354,20 @@ class SettingsFragmentPresenter(
         sl.add(SubmenuSetting(context, R.string.gcpad_settings, MenuTag.GCPAD_TYPE))
         if (settings!!.isWii) {
             sl.add(SubmenuSetting(context, R.string.wiimote_settings, MenuTag.WIIMOTE))
+        }
+        if (gameId.isNullOrEmpty()) {
+            sl.add(
+                RunRunnable(
+                    context,
+                    R.string.haoke_hotkeys_settings_title,
+                    R.string.haoke_hotkeys_settings_desc,
+                    0,
+                    0,
+                    true
+                ) {
+                    HaokeHotkeysDialog.show(fragmentView.fragmentActivity)
+                }
+            )
         }
 
         sl.add(HeaderSetting(context, R.string.setting_clear_info, 0))
@@ -1951,6 +1967,29 @@ class SettingsFragmentPresenter(
     }
 
     private fun addStatisticsSettings(sl: ArrayList<SettingsItem>) {
+        val perfTempHudSetting: AbstractBooleanSetting = object : AbstractBooleanSetting {
+            override val isOverridden: Boolean = false
+            override val isRuntimeEditable: Boolean = true
+            override val boolean: Boolean
+                get() = HaokeLibraryStore.isPerfHudEnabled(context)
+
+            override fun setBoolean(settings: Settings, newValue: Boolean) {
+                HaokeLibraryStore.setPerfHudEnabled(context, newValue)
+            }
+
+            override fun delete(settings: Settings): Boolean {
+                HaokeLibraryStore.setPerfHudEnabled(context, false)
+                return true
+            }
+        }
+        sl.add(
+            SwitchSetting(
+                context,
+                perfTempHudSetting,
+                R.string.haoke_stats_perf_hud_title,
+                R.string.haoke_stats_perf_hud_desc
+            )
+        )
         sl.add(
             SwitchSetting(
                 context,

@@ -41,6 +41,11 @@ object HaokeLibraryStore {
     private const val KEY_TOUCH_HAPTIC = "touch_haptic_enabled"
     private const val KEY_PERF_HUD = "perf_temp_hud_enabled"
     private const val KEY_SHAKE_SHORTCUT = "wii_shake_shortcut_enabled"
+    private const val KEY_QUICK_SAVE_OVERLAY = "quick_save_overlay_enabled"
+    private const val KEY_QUICK_STATE_SLOT = "quick_state_slot"
+
+    /** 默认快捷存读档槽位（索引 9，对应原版菜单「快速存档 / 快速读档」槽位 10）。 */
+    const val DEFAULT_QUICK_STATE_SLOT = 9
 
     const val DIR_COVERS = "HaokeCovers"
     const val DIR_STATE_THUMBS = "HaokeStateThumbs"
@@ -213,6 +218,25 @@ object HaokeLibraryStore {
     fun setShakeShortcutEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHAKE_SHORTCUT, enabled).apply()
     }
+
+    /** 屏幕快速存档/读档悬浮虚拟按键开关（默认开启，方便触屏玩家一键存读档，可随时在屏幕按键菜单关闭）。 */
+    fun isQuickSaveOverlayEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_QUICK_SAVE_OVERLAY, true)
+
+    fun setQuickSaveOverlayEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_QUICK_SAVE_OVERLAY, enabled).apply()
+    }
+
+    /** 快捷存读档使用的槽位索引：默认 9（对应原版菜单「快速存档/读档」槽位 10），也可设为 0..5（槽位 1..6）。 */
+    fun getQuickStateSlot(context: Context): Int =
+        normalizeQuickStateSlot(prefs(context).getInt(KEY_QUICK_STATE_SLOT, DEFAULT_QUICK_STATE_SLOT))
+
+    fun setQuickStateSlot(context: Context, slotIndex: Int) {
+        prefs(context).edit().putInt(KEY_QUICK_STATE_SLOT, normalizeQuickStateSlot(slotIndex)).apply()
+    }
+
+    fun normalizeQuickStateSlot(slotIndex: Int): Int =
+        if (slotIndex in 0..5 || slotIndex == DEFAULT_QUICK_STATE_SLOT) slotIndex else DEFAULT_QUICK_STATE_SLOT
 
     fun getWiiPresetForGame(context: Context, gameId: String?): WiiControlPreset {
         if (gameId.isNullOrBlank()) return WiiControlPreset.CUSTOM

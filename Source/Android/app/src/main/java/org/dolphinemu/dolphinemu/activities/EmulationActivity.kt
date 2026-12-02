@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.SparseIntArray
 import android.view.InputDevice
@@ -79,6 +80,8 @@ import org.dolphinemu.dolphinemu.ui.main.ThemeProvider
 import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
 import org.dolphinemu.dolphinemu.utils.DirectoryInitialization
 import org.dolphinemu.dolphinemu.utils.FileBrowserHelper
+import org.dolphinemu.dolphinemu.dialogs.HaokeHotkeysDialog
+import org.dolphinemu.dolphinemu.utils.HaokeHotkeyManager
 import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
 import org.dolphinemu.dolphinemu.utils.Log
 import org.dolphinemu.dolphinemu.utils.RateLimiter
@@ -115,6 +118,9 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     private var fastForwardEnabled = false
     private var gamepadAutoHiddenToastShown = false
     private val shakeResetHandler = Handler(Looper.getMainLooper())
+    private val hotkeyMatcher = HaokeHotkeyManager.RuntimeMatcher()
+    private var lastQuickStateActionMs = 0L
+    private var quickStateToast: Toast? = null
 
     private var skylanderData = Skylander(-1, -1, "Slot")
     private var infinityFigureData = Figure(-1, "Position")
@@ -245,6 +251,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
 
         settings = Settings()
         settings.loadSettings()
+        reloadHotkeys()
 
         // Set these options now so that the SurfaceView the game renders into is the right size.
         enableFullscreenImmersive()
@@ -335,6 +342,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (hasFocus) {
             enableFullscreenImmersive()
+        } else {
+            hotkeyMatcher.reset()
         }
     }
 
@@ -342,6 +351,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         ThemeHelper.setCorrectTheme(this)
 
         super.onResume()
+        reloadHotkeys()
+        hotkeyMatcher.reset()
 
         // If the whole app process was recreated, directory initialization might not be done yet.
         // If that's the case, we can't read settings, so skip reading the settings for now and do
@@ -358,6 +369,11 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         }
 
         DolphinSensorEventListener.setDeviceRotation(windowManager.defaultDisplay.rotation)
+    }
+
+    override fun onPause() {
+        hotkeyMatcher.reset()
+        super.onPause()
     }
 
     override fun onStop() {
@@ -397,6 +413,9 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
 
     override fun onDestroy() {
         shakeResetHandler.removeCallbacksAndMessages(null)
+        hotkeyMatcher.reset()
+        quickStateToast?.cancel()
+        quickStateToast = null
         if (fastForwardEnabled) {
             try {
                 FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, 1.0f)
@@ -505,6 +524,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         // Populate the switch value for joystick center on touch
         menu.findItem(R.id.menu_emulation_joystick_rel_center).isChecked =
             BooleanSetting.MAIN_JOYSTICK_REL_CENTER.boolean
+        menu.findItem(R.id.menu_haoke_quick_save_overlay)?.isChecked =
+            HaokeLibraryStore.isQuickSaveOverlayEnabled(this)
         menu.findItem(R.id.menu_haoke_touch_haptic)?.isChecked =
             HaokeLibraryStore.isTouchHapticEnabled(this)
         menu.findItem(R.id.menu_haoke_auto_hide_gamepad)?.isChecked =
@@ -559,6 +580,12 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
                 HaokeLibraryStore.setShakeShortcutEnabled(this, item.isChecked)
                 emulationFragment?.updateHaokeOverlaysVisibility()
             }
+
+            MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY -> {
+                item.isChecked = !item.isChecked
+                HaokeLibraryStore.setQuickSaveOverlayEnabled(this, item.isChecked)
+                emulationFragment?.updateHaokeOverlaysVisibility()
+            }
         }
     }
 
@@ -582,11 +609,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             }
 
             MENU_ACTION_TAKE_SCREENSHOT -> takeGalleryScreenshot()
-            MENU_ACTION_QUICK_SAVE -> {
-                captureSavestateThumbnail(9)
-                NativeLibrary.SaveState(9)
-            }
-            MENU_ACTION_QUICK_LOAD -> NativeLibrary.LoadState(9)
+            MENU_ACTION_QUICK_SAVE -> performQuickSave(fromShortcut = false)
+            MENU_ACTION_QUICK_LOAD -> performQuickLoad(fromShortcut = false)
             MENU_ACTION_SAVE_ROOT -> showSubMenu(SaveOrLoad.SAVE)
             MENU_ACTION_LOAD_ROOT -> showSubMenu(SaveOrLoad.LOAD)
             MENU_ACTION_SAVE_SLOT1 -> NativeLibrary.SaveState(0)
@@ -609,6 +633,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             MENU_ACTION_SKYLANDERS -> showSkylanderPortalSettings()
             MENU_ACTION_INFINITY_BASE -> showInfinityBaseSettings()
             MENU_ACTION_HAOKE_WII_PRESETS -> showWiiPresetDialog()
+            MENU_ACTION_HAOKE_HOTKEYS -> showHotkeysDialog()
             MENU_ACTION_EXIT -> stopEmulationWithAutoSave()
         }
     }
@@ -634,6 +659,24 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
 
     // Gets button presses
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (hotkeyMatcher.hasAnyBinding()) {
+            val match = when (event.action) {
+                KeyEvent.ACTION_DOWN -> hotkeyMatcher.onKeyDown(
+                    event.keyCode,
+                    event.repeatCount,
+                    menuVisible
+                )
+                KeyEvent.ACTION_UP -> hotkeyMatcher.onKeyUp(event.keyCode)
+                else -> HaokeHotkeyManager.KeyMatchResult()
+            }
+            match.triggeredAction?.let { action ->
+                executeHotkeyAction(action)
+                return true
+            }
+            if (match.consumed) {
+                return true
+            }
+        }
         if (!menuVisible) {
             maybeAutoHideOverlayForGamepad(event.device)
             if (ControllerInterface.dispatchKeyEvent(event)) {
@@ -641,6 +684,82 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    fun reloadHotkeys() {
+        hotkeyMatcher.updateBindings(HaokeHotkeyManager.getAllBindings(this))
+    }
+
+    fun showHotkeysDialog() {
+        hotkeyMatcher.reset()
+        HaokeHotkeysDialog.show(this) {
+            reloadHotkeys()
+            emulationFragment?.updateHaokeOverlaysVisibility()
+        }
+    }
+
+    private fun executeHotkeyAction(action: HaokeHotkeyManager.HotkeyAction) {
+        when (action) {
+            HaokeHotkeyManager.HotkeyAction.QUICK_SAVE -> performQuickSave(fromShortcut = true)
+            HaokeHotkeyManager.HotkeyAction.QUICK_LOAD -> performQuickLoad(fromShortcut = true)
+            HaokeHotkeyManager.HotkeyAction.TOGGLE_FAST_FORWARD -> toggleFastForward()
+            HaokeHotkeyManager.HotkeyAction.TAKE_SCREENSHOT -> takeGalleryScreenshot()
+            HaokeHotkeyManager.HotkeyAction.TOGGLE_MENU -> {
+                if (!closeSubmenu()) {
+                    toggleMenu()
+                }
+            }
+        }
+    }
+
+    private fun showQuickStateToast(message: String) {
+        quickStateToast?.cancel()
+        quickStateToast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
+        quickStateToast?.show()
+    }
+
+    fun performQuickSave(fromShortcut: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        if (fromShortcut && now - lastQuickStateActionMs < 350L) return
+        lastQuickStateActionMs = now
+
+        if (!BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
+            showQuickStateToast(getString(R.string.haoke_toast_savestates_disabled))
+            return
+        }
+        if (!NativeLibrary.IsRunning()) return
+
+        val slot = HaokeLibraryStore.getQuickStateSlot(this)
+        captureSavestateThumbnail(slot)
+        NativeLibrary.SaveState(slot)
+        if (fromShortcut) {
+            val slotLabel = HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
+            showQuickStateToast(getString(R.string.haoke_toast_quick_saved, slotLabel))
+        }
+    }
+
+    fun performQuickLoad(fromShortcut: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        if (fromShortcut && now - lastQuickStateActionMs < 350L) return
+        lastQuickStateActionMs = now
+
+        if (!BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
+            showQuickStateToast(getString(R.string.haoke_toast_savestates_disabled))
+            return
+        }
+        if (!NativeLibrary.IsRunning()) return
+
+        val slot = HaokeLibraryStore.getQuickStateSlot(this)
+        if (!AchievementModel.isHardcoreModeActive() && NativeLibrary.GetUnixTimeOfStateSlot(slot) == 0L) {
+            val slotLabel = HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
+            showQuickStateToast(getString(R.string.haoke_toast_quick_load_empty, slotLabel))
+            return
+        }
+        NativeLibrary.LoadState(slot)
+        if (fromShortcut && !AchievementModel.isHardcoreModeActive()) {
+            val slotLabel = HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
+            showQuickStateToast(getString(R.string.haoke_toast_quick_loaded, slotLabel))
+        }
     }
 
     fun getCurrentGameIdOrFallback(): String {
@@ -1405,6 +1524,23 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (hotkeyMatcher.hasAnyBinding() &&
+            (event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+        ) {
+            val leftTrigger = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_LTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_BRAKE)
+            )
+            val rightTrigger = maxOf(
+                event.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+                event.getAxisValue(MotionEvent.AXIS_GAS)
+            )
+            val match = hotkeyMatcher.onAnalogTriggers(leftTrigger, rightTrigger, menuVisible)
+            match.triggeredAction?.let { action ->
+                executeHotkeyAction(action)
+                return true
+            }
+        }
         if (!menuVisible) {
             maybeAutoHideOverlayForGamepad(event.device)
             if (ControllerInterface.dispatchGenericMotionEvent(event)) {
@@ -1509,6 +1645,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         const val MENU_ACTION_HAOKE_AUTO_HIDE_GAMEPAD = 102
         const val MENU_ACTION_HAOKE_WII_SHAKE_SHORTCUT = 103
         const val MENU_ACTION_HAOKE_WII_PRESETS = 104
+        const val MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY = 105
+        const val MENU_ACTION_HAOKE_HOTKEYS = 106
 
         init {
             buttonsActionsMap.apply {
@@ -1526,6 +1664,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
                 append(R.id.menu_haoke_auto_hide_gamepad, MENU_ACTION_HAOKE_AUTO_HIDE_GAMEPAD)
                 append(R.id.menu_haoke_wii_shake_shortcut, MENU_ACTION_HAOKE_WII_SHAKE_SHORTCUT)
                 append(R.id.menu_haoke_wii_presets, MENU_ACTION_HAOKE_WII_PRESETS)
+                append(R.id.menu_haoke_quick_save_overlay, MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY)
+                append(R.id.menu_haoke_hotkeys, MENU_ACTION_HAOKE_HOTKEYS)
             }
         }
 

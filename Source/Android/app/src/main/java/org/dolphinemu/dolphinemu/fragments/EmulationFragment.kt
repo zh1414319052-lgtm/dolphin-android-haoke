@@ -5,6 +5,7 @@ package org.dolphinemu.dolphinemu.fragments
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.BatteryManager
@@ -13,11 +14,15 @@ import android.os.Handler
 import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
@@ -31,15 +36,19 @@ import org.dolphinemu.dolphinemu.databinding.FragmentEmulationBinding
 import org.dolphinemu.dolphinemu.features.netplay.NetplayManager
 import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.FloatSetting
+import org.dolphinemu.dolphinemu.features.settings.model.IntSetting
 import org.dolphinemu.dolphinemu.features.settings.model.Settings
 import org.dolphinemu.dolphinemu.overlay.InputOverlay
 import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
 import org.dolphinemu.dolphinemu.utils.HaokeFonts
 import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
 import org.dolphinemu.dolphinemu.utils.HaokeMotion
+import org.dolphinemu.dolphinemu.utils.HaokeOverlayLayoutStore
+import org.dolphinemu.dolphinemu.utils.HaokeOverlayLayoutStore.FloatingWidget
 import org.dolphinemu.dolphinemu.utils.Log
 import java.io.File
 import java.util.Locale
+import kotlin.math.abs
 
 class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private var inputOverlay: InputOverlay? = null
@@ -60,6 +69,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     }
 
     private var emulationActivity: EmulationActivity? = null
+    private var cutoutInsetLeft = 0
+    private var cutoutInsetTop = 0
+    private var cutoutInsetRight = 0
+    private var cutoutInsetBottom = 0
+    private var perfHudDragHintToast: Toast? = null
 
     private var _binding: FragmentEmulationBinding? = null
     private val binding get() = _binding!!
@@ -104,16 +118,87 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         val doneButton = binding.doneControlConfig
         doneButton?.setOnClickListener { stopConfiguringControls() }
 
-        binding.haokePerfHudPill?.let { HaokeFonts.apply(it, 700) }
+        binding.haokePerfHudPill?.let { pill ->
+            HaokeFonts.apply(pill, 700)
+            attachFloatingDragAndClick(
+                target = pill,
+                widget = FloatingWidget.PERF_HUD,
+                alwaysDraggable = true
+            ) {
+                perfHudDragHintToast?.cancel()
+                perfHudDragHintToast = Toast.makeText(
+                    pill.context,
+                    R.string.haoke_perf_hud_drag_hint,
+                    Toast.LENGTH_SHORT
+                )
+                perfHudDragHintToast?.show()
+            }
+        }
+        binding.haokeQuickSaveLabel?.let { HaokeFonts.apply(it, 700) }
+        binding.haokeQuickLoadLabel?.let { HaokeFonts.apply(it, 700) }
+
+        binding.haokeQuickSaveButton?.let { btn ->
+            attachFloatingDragAndClick(
+                target = btn,
+                widget = FloatingWidget.QUICK_SAVE,
+                alwaysDraggable = false
+            ) {
+                if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
+                    btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                }
+                emulationActivity?.performQuickSave(fromShortcut = true)
+            }
+        }
+        binding.haokeQuickLoadButton?.let { btn ->
+            attachFloatingDragAndClick(
+                target = btn,
+                widget = FloatingWidget.QUICK_LOAD,
+                alwaysDraggable = false
+            ) {
+                if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
+                    btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                }
+                emulationActivity?.performQuickLoad(fromShortcut = true)
+            }
+        }
         binding.haokeWiiShakeButton?.let { btn ->
-            HaokeMotion.attachHardwarePress(btn, 0.88f)
-            btn.setOnClickListener { v ->
-                if (HaokeLibraryStore.isTouchHapticEnabled(v.context)) {
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            attachFloatingDragAndClick(
+                target = btn,
+                widget = FloatingWidget.WII_SHAKE,
+                alwaysDraggable = false
+            ) {
+                if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
+                    btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
                 emulationActivity?.triggerWiiShakePulse()
             }
         }
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.layoutEmulation) { _, windowInsets ->
+            val cut = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            cutoutInsetLeft = cut.left
+            cutoutInsetTop = cut.top
+            cutoutInsetRight = cut.right
+            cutoutInsetBottom = cut.bottom
+            applyAllFloatingWidgetPositions()
+            windowInsets
+        }
+        binding.layoutEmulation.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            applyAllFloatingWidgetPositions()
+        }
+        listOfNotNull(
+            binding.haokePerfHudPill,
+            binding.haokeQuickSaveButton,
+            binding.haokeQuickLoadButton,
+            binding.haokeWiiShakeButton
+        ).forEach { v ->
+            v.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if ((right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)) {
+                    applyAllFloatingWidgetPositions()
+                }
+            }
+        }
+
         updateHaokeOverlaysVisibility()
 
         if (inputOverlay != null) {
@@ -134,6 +219,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     override fun onDestroyView() {
         hudHandler.removeCallbacks(hudUpdater)
+        perfHudDragHintToast?.cancel()
+        perfHudDragHintToast = null
         super.onDestroyView()
         _binding = null
     }
@@ -179,6 +266,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         )
 
         inputOverlay?.refreshControls()
+        updateHaokeOverlaysVisibility()
     }
 
     fun initInputPointer() = inputOverlay?.initTouchPointer()
@@ -191,6 +279,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     fun updateHaokeOverlaysVisibility() {
         val b = _binding ?: return
         val ctx = context ?: return
+        val editing = isConfiguringControls
+
         val perfOn = HaokeLibraryStore.isPerfHudEnabled(ctx)
         b.haokePerfHudPill?.visibility = if (perfOn) View.VISIBLE else View.GONE
         hudHandler.removeCallbacks(hudUpdater)
@@ -199,15 +289,212 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         }
 
         val showTouch = BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean
+        val savestatesEnabled = BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean
+        val quickOverlayOn = savestatesEnabled &&
+            HaokeLibraryStore.isQuickSaveOverlayEnabled(ctx) &&
+            (showTouch || editing)
+        b.haokeQuickSaveButton?.visibility = if (quickOverlayOn) View.VISIBLE else View.GONE
+        b.haokeQuickLoadButton?.visibility = if (quickOverlayOn) View.VISIBLE else View.GONE
+
         val isWii = NativeLibrary.IsGameMetadataValid() && NativeLibrary.IsEmulatingWii()
         val overlayType = if (isWii) InputOverlay.configuredControllerType else InputOverlay.OVERLAY_NONE
         val needShake = isWii &&
-            showTouch &&
+            (showTouch || editing) &&
             HaokeLibraryStore.isShakeShortcutEnabled(ctx) &&
             (overlayType == InputOverlay.OVERLAY_WIIMOTE ||
                 overlayType == InputOverlay.OVERLAY_WIIMOTE_SIDEWAYS ||
                 overlayType == InputOverlay.OVERLAY_WIIMOTE_NUNCHUK)
         b.haokeWiiShakeButton?.visibility = if (needShake) View.VISIBLE else View.GONE
+
+        applyFloatingWidgetsAppearance(editing)
+        applyAllFloatingWidgetPositions()
+    }
+
+    private fun isPortraitOrientation(): Boolean =
+        resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    private fun floatingMarginPx(): Int =
+        (8f * resources.displayMetrics.density).toInt().coerceAtLeast(8)
+
+    private fun currentFloatingScale(widget: FloatingWidget): Float {
+        if (widget == FloatingWidget.PERF_HUD) return 1.0f
+        val rawScale = try {
+            IntSetting.MAIN_CONTROL_SCALE.int
+        } catch (_: Throwable) {
+            50
+        }
+        return (0.75f + (rawScale / 100f) * 0.45f).coerceIn(0.80f, 1.30f)
+    }
+
+    private fun applyFloatingWidgetsAppearance(editing: Boolean) {
+        val b = _binding ?: return
+        val rawOpacity = try {
+            IntSetting.MAIN_CONTROL_OPACITY.int
+        } catch (_: Throwable) {
+            50
+        }
+        // 屏幕快捷按钮透明度跟随原版按键透明度，但保留至少 35% 可见度防止找不着；编辑模式提亮方便拖拽
+        val buttonAlpha = if (editing) 0.96f else (rawOpacity / 100f).coerceIn(0.35f, 1.0f)
+        val buttonScale = currentFloatingScale(FloatingWidget.QUICK_SAVE)
+
+        b.haokePerfHudPill?.apply {
+            animate().cancel()
+            setBackgroundResource(if (editing) R.drawable.bg_console_floating_edit else R.drawable.bg_console_hud_pill)
+            alpha = if (editing) 0.96f else 0.92f
+            scaleX = 1.0f
+            scaleY = 1.0f
+        }
+        b.haokeQuickSaveButton?.apply {
+            animate().cancel()
+            setBackgroundResource(if (editing) R.drawable.bg_console_floating_edit else R.drawable.bg_console_quick_save)
+            alpha = buttonAlpha
+            scaleX = buttonScale
+            scaleY = buttonScale
+        }
+        b.haokeQuickLoadButton?.apply {
+            animate().cancel()
+            setBackgroundResource(if (editing) R.drawable.bg_console_floating_edit else R.drawable.bg_console_quick_load)
+            alpha = buttonAlpha
+            scaleX = buttonScale
+            scaleY = buttonScale
+        }
+        b.haokeWiiShakeButton?.apply {
+            animate().cancel()
+            setBackgroundResource(if (editing) R.drawable.bg_console_floating_edit else R.drawable.bg_console_shake_fab)
+            alpha = buttonAlpha
+            scaleX = buttonScale
+            scaleY = buttonScale
+        }
+    }
+
+    private fun applyAllFloatingWidgetPositions() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val container = b.layoutEmulation
+        val cw = container.width
+        val ch = container.height
+        if (cw <= 0 || ch <= 0) return
+
+        val portrait = isPortraitOrientation()
+        val marginPx = floatingMarginPx()
+
+        fun place(view: View?, widget: FloatingWidget) {
+            if (view == null || view.visibility != View.VISIBLE) return
+            val vw = view.width
+            val vh = view.height
+            if (vw <= 0 || vh <= 0) return
+            val saved = HaokeOverlayLayoutStore.getPosition(ctx, widget, portrait)
+            val pos = HaokeOverlayLayoutStore.computeClampedPosition(
+                containerWidth = cw,
+                containerHeight = ch,
+                viewWidth = vw,
+                viewHeight = vh,
+                insetLeft = cutoutInsetLeft,
+                insetTop = cutoutInsetTop,
+                insetRight = cutoutInsetRight,
+                insetBottom = cutoutInsetBottom,
+                marginPx = marginPx,
+                point = saved
+            )
+            view.x = pos.x
+            view.y = pos.y
+        }
+
+        place(b.haokePerfHudPill, FloatingWidget.PERF_HUD)
+        place(b.haokeQuickSaveButton, FloatingWidget.QUICK_SAVE)
+        place(b.haokeQuickLoadButton, FloatingWidget.QUICK_LOAD)
+        place(b.haokeWiiShakeButton, FloatingWidget.WII_SHAKE)
+    }
+
+    private fun attachFloatingDragAndClick(
+        target: View,
+        widget: FloatingWidget,
+        alwaysDraggable: Boolean,
+        onClick: () -> Unit
+    ) {
+        val touchSlop = ViewConfiguration.get(target.context).scaledTouchSlop
+        var downRawX = 0f
+        var downRawY = 0f
+        var startViewX = 0f
+        var startViewY = 0f
+        var dragging = false
+
+        target.setOnTouchListener { v, event ->
+            val canDrag = alwaysDraggable || isConfiguringControls
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    startViewX = v.x
+                    startViewY = v.y
+                    dragging = false
+                    if (!isConfiguringControls) {
+                        val baseScale = currentFloatingScale(widget)
+                        v.animate().scaleX(baseScale * 0.92f).scaleY(baseScale * 0.92f).setDuration(70L).start()
+                    }
+                    true
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    if (!canDrag) return@setOnTouchListener true
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragging = true
+                        // 恢复因按下造成的缩放，顺滑拖动
+                        applyFloatingWidgetsAppearance(isConfiguringControls)
+                    }
+                    if (dragging) {
+                        val container = _binding?.layoutEmulation ?: return@setOnTouchListener true
+                        val marginPx = floatingMarginPx()
+                        val minX = (cutoutInsetLeft + marginPx).toFloat()
+                        val maxX = (container.width - cutoutInsetRight - marginPx - v.width).toFloat().coerceAtLeast(minX)
+                        val minY = (cutoutInsetTop + marginPx).toFloat()
+                        val maxY = (container.height - cutoutInsetBottom - marginPx - v.height).toFloat().coerceAtLeast(minY)
+                        v.x = (startViewX + dx).coerceIn(minX, maxX)
+                        v.y = (startViewY + dy).coerceIn(minY, maxY)
+                    }
+                    true
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    applyFloatingWidgetsAppearance(isConfiguringControls)
+                    if (dragging) {
+                        val container = _binding?.layoutEmulation
+                        val ctx = context
+                        if (container != null && ctx != null && container.width > 0 && container.height > 0) {
+                            val normalized = HaokeOverlayLayoutStore.pixelToNormalized(
+                                containerWidth = container.width,
+                                containerHeight = container.height,
+                                viewWidth = v.width,
+                                viewHeight = v.height,
+                                insetLeft = cutoutInsetLeft,
+                                insetTop = cutoutInsetTop,
+                                insetRight = cutoutInsetRight,
+                                insetBottom = cutoutInsetBottom,
+                                marginPx = floatingMarginPx(),
+                                pixelX = v.x,
+                                pixelY = v.y
+                            )
+                            HaokeOverlayLayoutStore.savePosition(ctx, widget, isPortraitOrientation(), normalized)
+                        }
+                        dragging = false
+                    } else if (!isConfiguringControls) {
+                        v.performClick()
+                        onClick()
+                    }
+                    true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    applyFloatingWidgetsAppearance(isConfiguringControls)
+                    dragging = false
+                    true
+                }
+
+                else -> false
+            }
+        }
     }
 
     private fun updatePerfHudText() {
@@ -274,7 +561,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
     fun refreshOverlayPointer() = inputOverlay?.refreshOverlayPointer()
 
-    fun resetInputOverlay() = inputOverlay?.resetButtonPlacement()
+    fun resetInputOverlay() {
+        context?.let { HaokeOverlayLayoutStore.resetOrientation(it, isPortraitOrientation()) }
+        inputOverlay?.resetButtonPlacement()
+        updateHaokeOverlaysVisibility()
+    }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
         // We purposely don't do anything here.
@@ -303,11 +594,13 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     fun startConfiguringControls() {
         binding.doneControlConfig?.visibility = View.VISIBLE
         inputOverlay?.editMode = true
+        updateHaokeOverlaysVisibility()
     }
 
     fun stopConfiguringControls() {
         binding.doneControlConfig?.visibility = View.GONE
         inputOverlay?.editMode = false
+        updateHaokeOverlaysVisibility()
     }
 
     val isConfiguringControls: Boolean

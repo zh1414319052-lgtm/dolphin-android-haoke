@@ -1023,4 +1023,44 @@
     <string name="haoke_cheats_import_empty">未在文本中识别到有效的金手指代码。</string>
     <string name="haoke_cheats_import_result_title">金手指导入完成</string>
     <string name="haoke_cheats_import_summary">共解析 %1$d 条有效金手指，本次新增 %2$d 条（已自动跳过重复项）。</string>
+
+    <!-- 浩科 6：温度与帧率分离可拖动、屏幕快捷存读档虚拟按键与实体快捷键设置 -->
+    <string name="haoke_perf_hud_drag_hint">按住倍速/温度胶囊即可自由拖动调整位置</string>
+    <string name="haoke_stats_perf_hud_title">显示倍速与电池温度浮窗</string>
+    <string name="haoke_stats_perf_hud_desc">默认显示在顶部正中（可随时拖动），与右上角原生帧率统计分开，互不重叠。</string>
+    <string name="haoke_overlay_quick_save_short">存</string>
+    <string name="haoke_overlay_quick_load_short">读</string>
+    <string name="haoke_overlay_quick_save_cd">快速存档</string>
+    <string name="haoke_overlay_quick_load_cd">快速读档</string>
+    <string name="haoke_overlay_quick_save_buttons">显示快捷存读档虚拟按键</string>
+    <string name="haoke_overlay_quick_save_buttons_desc">在屏幕显示「存 / 读」快捷悬浮键，可在「屏幕按键 → 编辑布局」中自由拖动位置。</string>
+    <string name="haoke_hotkeys_menu_title">快捷键与悬浮键</string>
+    <string name="haoke_hotkeys_settings_title">快捷键与屏幕悬浮键</string>
+    <string name="haoke_hotkeys_settings_desc">配置手柄/键盘单键或组合快捷键（快存、快读、快进、截图、菜单），以及屏幕「存 / 读」虚拟键。</string>
+    <string name="haoke_hotkeys_dialog_title">快捷键与屏幕悬浮键</string>
+    <string name="haoke_hotkeys_quick_slot_title">快捷存读档目标槽位</string>
+    <string name="haoke_hotkeys_quick_slot_desc">屏幕「存 / 读」虚拟按键、实体快捷键与菜单快速存读档共用的目标槽位。</string>
+    <string name="haoke_hotkeys_slot_quick_default">快速槽位 (10)</string>
+    <string name="haoke_hotkeys_section_physical">手柄 / 键盘实体快捷键</string>
+    <string name="haoke_hotkeys_section_physical_hint">点击任意动作即可录入单键或双键组合（如 Select + R1、L3 + R3、音量键或键盘键）。</string>
+    <string name="haoke_hotkeys_unbound">未设置</string>
+    <string name="haoke_hotkeys_clear_all">全部清空</string>
+    <string name="haoke_hotkeys_cleared_all">已清空全部实体快捷键绑定</string>
+    <string name="haoke_hotkeys_clear_one">清除绑定</string>
+    <string name="haoke_hotkeys_capture_title">录制快捷键：%1$s</string>
+    <string name="haoke_hotkeys_capture_prompt">请按下外接手柄按键、掌机实体键、蓝牙键盘按键或手机音量键。</string>
+    <string name="haoke_hotkeys_capture_waiting">等待按键输入…</string>
+    <string name="haoke_hotkeys_capture_combo_tip">直接按一下并松开录入单键；按住第一个键再按第二个键即可录入组合键。</string>
+    <string name="haoke_hotkeys_capture_release_or_second">现在松开保存为单键，或再按第二个键组成组合键…</string>
+    <string name="haoke_hotkeys_bound_ok">已设置「%1$s」为：%2$s</string>
+    <string name="haoke_hotkeys_bound_replaced">已设置「%1$s」为：%2$s（已替换原「%3$s」）</string>
+    <string name="haoke_hotkey_action_quick_save">快速存档</string>
+    <string name="haoke_hotkey_action_quick_load">快速读档</string>
+    <string name="haoke_hotkey_action_fast_forward">切换 2x 快进</string>
+    <string name="haoke_hotkey_action_screenshot">高清截图（同步相册）</string>
+    <string name="haoke_hotkey_action_toggle_menu">打开 / 关闭游戏内菜单</string>
+    <string name="haoke_toast_savestates_disabled">即时存档功能已在设置中关闭</string>
+    <string name="haoke_toast_quick_saved">已快速存档（%1$s）</string>
+    <string name="haoke_toast_quick_loaded">已快速读档（%1$s）</string>
+    <string name="haoke_toast_quick_load_empty">%1$s 暂无存档</string>
 </resources>

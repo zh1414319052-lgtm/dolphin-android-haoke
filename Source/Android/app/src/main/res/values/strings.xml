@@ -1201,4 +1201,44 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="haoke_cheats_import_empty">No valid cheat codes were found in the text.</string>
     <string name="haoke_cheats_import_result_title">Cheat Import Complete</string>
     <string name="haoke_cheats_import_summary">Parsed %1$d valid cheats, added %2$d new entries (duplicates skipped).</string>
+
+    <!-- Haoke 6: Separated FPS/Temp HUD with drag positioning, on-screen Quick Save/Load buttons & customizable Hotkeys -->
+    <string name="haoke_perf_hud_drag_hint">Drag the speed &amp; temp pill to move it anywhere</string>
+    <string name="haoke_stats_perf_hud_title">Show Speed &amp; Battery Temp Pill</string>
+    <string name="haoke_stats_perf_hud_desc">Displays a draggable speed &amp; temperature pill centered at the top, separated from the top-right FPS overlay.</string>
+    <string name="haoke_overlay_quick_save_short">Save</string>
+    <string name="haoke_overlay_quick_load_short">Load</string>
+    <string name="haoke_overlay_quick_save_cd">Quick Save</string>
+    <string name="haoke_overlay_quick_load_cd">Quick Load</string>
+    <string name="haoke_overlay_quick_save_buttons">Show Quick Save / Load buttons</string>
+    <string name="haoke_overlay_quick_save_buttons_desc">Shows floating Save &amp; Load buttons on screen. Drag them in Overlay Controls → Edit Layout.</string>
+    <string name="haoke_hotkeys_menu_title">Hotkeys &amp; Quick Buttons</string>
+    <string name="haoke_hotkeys_settings_title">Hotkeys &amp; Quick Buttons</string>
+    <string name="haoke_hotkeys_settings_desc">Bind gamepad/keyboard shortcuts (single key or combo) and toggle on-screen Save/Load buttons.</string>
+    <string name="haoke_hotkeys_dialog_title">Hotkeys &amp; Quick Buttons</string>
+    <string name="haoke_hotkeys_quick_slot_title">Quick Save / Load Slot</string>
+    <string name="haoke_hotkeys_quick_slot_desc">Slot used by on-screen Save/Load buttons, hotkeys, and in-game Quick Save/Load.</string>
+    <string name="haoke_hotkeys_slot_quick_default">Quick Slot (10)</string>
+    <string name="haoke_hotkeys_section_physical">Gamepad / Keyboard Hotkeys</string>
+    <string name="haoke_hotkeys_section_physical_hint">Tap an action to bind a single key or 2-key combo (e.g. Select + R1, L3 + R3, or volume keys).</string>
+    <string name="haoke_hotkeys_unbound">Not set</string>
+    <string name="haoke_hotkeys_clear_all">Clear All</string>
+    <string name="haoke_hotkeys_cleared_all">All hotkey bindings cleared</string>
+    <string name="haoke_hotkeys_clear_one">Clear</string>
+    <string name="haoke_hotkeys_capture_title">Bind: %1$s</string>
+    <string name="haoke_hotkeys_capture_prompt">Press a gamepad button, keyboard key, or volume key.</string>
+    <string name="haoke_hotkeys_capture_waiting">Waiting for key input…</string>
+    <string name="haoke_hotkeys_capture_combo_tip">Press one key for a single shortcut, or hold one key and press a second for a combo.</string>
+    <string name="haoke_hotkeys_capture_release_or_second">Release now to save single key, or press a 2nd key for a combo…</string>
+    <string name="haoke_hotkeys_bound_ok">Bound %1$s to %2$s</string>
+    <string name="haoke_hotkeys_bound_replaced">Bound %1$s to %2$s (replaced %3$s)</string>
+    <string name="haoke_hotkey_action_quick_save">Quick Save</string>
+    <string name="haoke_hotkey_action_quick_load">Quick Load</string>
+    <string name="haoke_hotkey_action_fast_forward">Toggle 2x Fast-Forward</string>
+    <string name="haoke_hotkey_action_screenshot">Take HD Screenshot</string>
+    <string name="haoke_hotkey_action_toggle_menu">Toggle In-Game Menu</string>
+    <string name="haoke_toast_savestates_disabled">Savestates are disabled in settings</string>
+    <string name="haoke_toast_quick_saved">Quick saved (%1$s)</string>
+    <string name="haoke_toast_quick_loaded">Quick loaded (%1$s)</string>
+    <string name="haoke_toast_quick_load_empty">No savestate yet in %1$s</string>
 </resources>

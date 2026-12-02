@@ -24,15 +24,16 @@
         android:focusable="true"
         android:focusableInTouchMode="true" />
 
-    <!-- 浩科5：性能与电池温度轻量状态胶囊（快捷栏一键开关） -->
+    <!-- 浩科6：性能与电池温度轻量状态胶囊（默认顶部居中避开右上角原生 FPS，支持自由拖动并记住横竖屏位置） -->
     <TextView
         android:id="@+id/haoke_perf_hud_pill"
         android:layout_width="wrap_content"
-        android:layout_height="26dp"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="10dp"
-        android:layout_marginEnd="14dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="8dp"
         android:background="@drawable/bg_console_hud_pill"
+        android:clickable="true"
+        android:focusable="false"
         android:gravity="center"
         android:includeFontPadding="false"
         android:paddingHorizontal="10dp"
@@ -43,13 +44,84 @@
         tools:text="1x · 36.2°C"
         tools:visibility="visible" />
 
-    <!-- 浩科5：Wii 体感“摇晃”悬浮快捷键（Nunchuk / 横握模式下可一键触发摇晃） -->
+    <!-- 浩科6：屏幕虚拟「快速存档」按键（支持开关、跟随透明/缩放、编辑布局自由拖拽） -->
+    <LinearLayout
+        android:id="@+id/haoke_quick_save_button"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_console_quick_save"
+        android:clickable="true"
+        android:contentDescription="@string/haoke_overlay_quick_save_cd"
+        android:focusable="false"
+        android:gravity="center"
+        android:minWidth="56dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_console_quick_save"
+            app:tint="#FF7CE8FF" />
+
+        <TextView
+            android:id="@+id/haoke_quick_save_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:includeFontPadding="false"
+            android:text="@string/haoke_overlay_quick_save_short"
+            android:textColor="#FFFFFFFF"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 浩科6：屏幕虚拟「快速读档」按键（与快存对称分列防误触，支持编辑布局自由拖拽） -->
+    <LinearLayout
+        android:id="@+id/haoke_quick_load_button"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_console_quick_load"
+        android:clickable="true"
+        android:contentDescription="@string/haoke_overlay_quick_load_cd"
+        android:focusable="false"
+        android:gravity="center"
+        android:minWidth="56dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_console_quick_load"
+            app:tint="#FFC2BDFF" />
+
+        <TextView
+            android:id="@+id/haoke_quick_load_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:includeFontPadding="false"
+            android:text="@string/haoke_overlay_quick_load_short"
+            android:textColor="#FFFFFFFF"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 浩科5/6：Wii 体感“摇晃”悬浮快捷键（支持编辑布局自由拖拽） -->
     <ImageButton
         android:id="@+id/haoke_wii_shake_button"
         android:layout_width="50dp"
         android:layout_height="50dp"
-        android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="14dp"
+        android:layout_gravity="top|start"
         android:background="@drawable/bg_console_shake_fab"
         android:contentDescription="@string/haoke_wii_shake_button"
         android:padding="12dp"

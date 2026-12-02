@@ -301,6 +301,10 @@ class MenuFragment : Fragment(), View.OnClickListener {
                 EmulationActivity.MENU_ACTION_OVERLAY_CONTROLS
             )
             buttonsActionsMap.append(
+                R.id.menu_haoke_hotkeys,
+                EmulationActivity.MENU_ACTION_HAOKE_HOTKEYS
+            )
+            buttonsActionsMap.append(
                 R.id.menu_refresh_wiimotes,
                 EmulationActivity.MENU_ACTION_REFRESH_WIIMOTES
             )
