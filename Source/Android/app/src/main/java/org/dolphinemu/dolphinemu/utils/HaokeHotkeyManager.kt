@@ -23,6 +23,7 @@ object HaokeHotkeyManager {
         QUICK_SAVE("quick_save"),
         QUICK_LOAD("quick_load"),
         TOGGLE_FAST_FORWARD("toggle_fast_forward"),
+        WII_SHAKE("wii_shake"),
         TAKE_SCREENSHOT("take_screenshot"),
         TOGGLE_MENU("toggle_menu")
     }

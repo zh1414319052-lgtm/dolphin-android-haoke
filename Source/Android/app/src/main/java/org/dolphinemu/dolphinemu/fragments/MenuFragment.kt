@@ -161,6 +161,12 @@ class MenuFragment : Fragment(), View.OnClickListener {
         val ctx = requireContext()
         val isWii = requireArguments().getBoolean(KEY_WII, true)
 
+        val speedTag = HaokeLibraryStore.formatSpeedShort(HaokeLibraryStore.getFastForwardSpeed(ctx))
+        binding.quickBtnFastForward.text = if (act.isFastForwardActive()) {
+            speedTag
+        } else {
+            getString(R.string.haoke_quick_fast_forward)
+        }
         styleQuickChip(binding.quickBtnFastForward, act.isFastForwardActive())
         styleQuickChip(binding.quickBtnScreenshot, false)
 
@@ -196,6 +202,7 @@ class MenuFragment : Fragment(), View.OnClickListener {
     private fun setInsets() =
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v: View, windowInsets: WindowInsetsCompat ->
             val cutInsets = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             cutInset = cutInsets.left
             var left = 0
             var right = 0
@@ -204,18 +211,20 @@ class MenuFragment : Fragment(), View.OnClickListener {
             } else {
                 right = cutInsets.right
             }
+            val topPad = maxOf(cutInsets.top, systemBars.top)
             v.post { NativeLibrary.SetObscuredPixelsLeft(v.width) }
 
-            // Don't use padding if the navigation bar isn't in the way
+            // 横屏与平板上减少不必要的超大底部留白，尽量把完整菜单列表呈现在首屏可视区内
+            val compactBottom = (6f * resources.displayMetrics.density).toInt()
             if (InsetsHelper.getBottomPaddingRequired(requireActivity()) > 0) {
                 v.setPadding(
-                    left, cutInsets.top, right,
-                    cutInsets.bottom + InsetsHelper.getNavigationBarHeight(requireContext())
+                    left, topPad, right,
+                    maxOf(cutInsets.bottom, systemBars.bottom) + InsetsHelper.getNavigationBarHeight(requireContext())
                 )
             } else {
                 v.setPadding(
-                    left, cutInsets.top, right,
-                    cutInsets.bottom + resources.getDimensionPixelSize(R.dimen.spacing_large)
+                    left, topPad, right,
+                    maxOf(cutInsets.bottom, systemBars.bottom) + compactBottom
                 )
             }
             windowInsets

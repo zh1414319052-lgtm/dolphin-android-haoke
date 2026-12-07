@@ -68,6 +68,11 @@ class HaokeOverlayLayoutStoreTest {
                 0, 0, 0, 0, margin,
                 HaokeOverlayLayoutStore.defaultPosition(FloatingWidget.QUICK_LOAD, portrait = false)
             )
+            val speedBox = boxFor(
+                w, h, (64 * scale).toInt(), (32 * scale).toInt(),
+                0, 0, 0, 0, margin,
+                HaokeOverlayLayoutStore.defaultPosition(FloatingWidget.QUICK_SPEED, portrait = false)
+            )
             // Dolphin 原生右上角 FPS/Speed 统计框（约占右侧 115dp 宽、64dp 高）
             val nativeFpsBox = Box(
                 left = w - 115f * scale,
@@ -89,6 +94,11 @@ class HaokeOverlayLayoutStoreTest {
             assertFalse("Quick Load should not overlap HUD at ${w}x${h}", loadBox.overlaps(hudBox))
             assertFalse("Quick Save and Load should stay separated at ${w}x${h}", saveBox.overlaps(loadBox))
             assertFalse("Quick Load should not overlap native FPS at ${w}x${h}", loadBox.overlaps(nativeFpsBox))
+            assertFalse("Quick Speed should not overlap native OSD at ${w}x${h}", speedBox.overlaps(nativeOsdBox))
+            assertFalse("Quick Speed should not overlap native FPS at ${w}x${h}", speedBox.overlaps(nativeFpsBox))
+            assertFalse("Quick Speed should not overlap Save at ${w}x${h}", speedBox.overlaps(saveBox))
+            assertFalse("Quick Speed should not overlap Load at ${w}x${h}", speedBox.overlaps(loadBox))
+            assertFalse("Quick Speed should not overlap HUD at ${w}x${h}", speedBox.overlaps(hudBox))
         }
     }
 
@@ -110,10 +120,16 @@ class HaokeOverlayLayoutStoreTest {
             w, h, 180, 96, 0, cutoutTop, 0, 0, margin,
             HaokeOverlayLayoutStore.defaultPosition(FloatingWidget.QUICK_LOAD, portrait = true)
         )
+        val speedBox = boxFor(
+            w, h, 180, 96, 0, cutoutTop, 0, 0, margin,
+            HaokeOverlayLayoutStore.defaultPosition(FloatingWidget.QUICK_SPEED, portrait = true)
+        )
 
         assertTrue("Portrait HUD must stay below display cutout", hudBox.top >= cutoutTop + margin)
         assertFalse("Portrait Save/Load must stay separated", saveBox.overlaps(loadBox))
-        assertTrue("Portrait Save/Load live in bottom half", saveBox.top > h / 2f && loadBox.top > h / 2f)
+        assertFalse("Portrait Speed/Save must stay separated", speedBox.overlaps(saveBox))
+        assertFalse("Portrait Speed/Load must stay separated", speedBox.overlaps(loadBox))
+        assertTrue("Portrait Save/Load/Speed live in bottom half", saveBox.top > h / 2f && loadBox.top > h / 2f && speedBox.top > h / 2f)
     }
 
     @Test

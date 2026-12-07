@@ -1036,7 +1036,7 @@
     <string name="haoke_overlay_quick_save_buttons_desc">在屏幕显示「存 / 读」快捷悬浮键，可在「屏幕按键 → 编辑布局」中自由拖动位置。</string>
     <string name="haoke_hotkeys_menu_title">快捷键与悬浮键</string>
     <string name="haoke_hotkeys_settings_title">快捷键与屏幕悬浮键</string>
-    <string name="haoke_hotkeys_settings_desc">配置手柄/键盘单键或组合快捷键（快存、快读、快进、截图、菜单），以及屏幕「存 / 读」虚拟键。</string>
+    <string name="haoke_hotkeys_settings_desc">配置手柄/键盘单键或组合快捷键（快存、快读、加速、Wii摇晃、截图、菜单），以及屏幕「存 / 读 / 加速」虚拟键。</string>
     <string name="haoke_hotkeys_dialog_title">快捷键与屏幕悬浮键</string>
     <string name="haoke_hotkeys_quick_slot_title">快捷存读档目标槽位</string>
     <string name="haoke_hotkeys_quick_slot_desc">屏幕「存 / 读」虚拟按键、实体快捷键与菜单快速存读档共用的目标槽位。</string>
@@ -1056,11 +1056,26 @@
     <string name="haoke_hotkeys_bound_replaced">已设置「%1$s」为：%2$s（已替换原「%3$s」）</string>
     <string name="haoke_hotkey_action_quick_save">快速存档</string>
     <string name="haoke_hotkey_action_quick_load">快速读档</string>
-    <string name="haoke_hotkey_action_fast_forward">切换 2x 快进</string>
+    <string name="haoke_hotkey_action_fast_forward">切换加速快进</string>
+    <string name="haoke_hotkey_action_wii_shake">Wii 摇晃（马里奥银河旋转）</string>
     <string name="haoke_hotkey_action_screenshot">高清截图（同步相册）</string>
     <string name="haoke_hotkey_action_toggle_menu">打开 / 关闭游戏内菜单</string>
     <string name="haoke_toast_savestates_disabled">即时存档功能已在设置中关闭</string>
+    <string name="haoke_toast_savestates_auto_enabled">已自动为你开启「状态存档」功能</string>
     <string name="haoke_toast_quick_saved">已快速存档（%1$s）</string>
     <string name="haoke_toast_quick_loaded">已快速读档（%1$s）</string>
     <string name="haoke_toast_quick_load_empty">%1$s 暂无存档</string>
+
+    <!-- 浩科 7：屏幕加速虚拟键、多档加速倍率与 Wii 摇晃快捷键 -->
+    <string name="haoke_overlay_quick_speed_short">加速</string>
+    <string name="haoke_overlay_quick_speed_cd">加速快进</string>
+    <string name="haoke_overlay_quick_speed_button">显示加速虚拟按键</string>
+    <string name="haoke_overlay_quick_speed_button_desc">在屏幕显示「加速」悬浮键，点按一键切换快进，可在「屏幕按键 → 编辑布局」中拖动。</string>
+    <string name="haoke_hotkeys_speed_multiplier_title">加速倍率</string>
+    <string name="haoke_hotkeys_speed_multiplier_desc">屏幕加速键、游戏内快捷栏与实体快捷键共用的目标倍速。</string>
+    <string name="haoke_speed_15x">1.5x 轻度加速</string>
+    <string name="haoke_speed_2x">2x 标准快进</string>
+    <string name="haoke_speed_3x">3x 高速快进</string>
+    <string name="haoke_speed_max">MAX（不限速）</string>
+    <string name="haoke_toast_fast_forward_speed_on">已开启加速（%1$s）</string>
 </resources>

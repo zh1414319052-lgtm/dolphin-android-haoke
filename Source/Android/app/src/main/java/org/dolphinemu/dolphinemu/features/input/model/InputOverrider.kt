@@ -78,5 +78,12 @@ object InputOverrider {
         const val CLASSIC_LEFT_STICK_Y = 53
         const val CLASSIC_RIGHT_STICK_X = 54
         const val CLASSIC_RIGHT_STICK_Y = 55
+
+        const val WIIMOTE_SHAKE_X = 56
+        const val WIIMOTE_SHAKE_Y = 57
+        const val WIIMOTE_SHAKE_Z = 58
+        const val NUNCHUK_SHAKE_X = 59
+        const val NUNCHUK_SHAKE_Y = 60
+        const val NUNCHUK_SHAKE_Z = 61
     }
 }

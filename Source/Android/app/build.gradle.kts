@@ -13,7 +13,7 @@ plugins {
 // official app and with a future formal Haoke build; -PhaokeStage=formal is for the formal stage.
 val haokeUpstreamVersion = "2609b"
 val haokeUpstreamVersionCode = 43134
-val haokeBuild = 6
+val haokeBuild = 7
 val haokeIsQa = (project.findProperty("haokeStage")?.toString() ?: "qa") != "formal"
 val haokeFormalCertSha256 = "00b08cf5d8ee48b38113b0f2a6bf24bee83fb262ec0286a2d0fa8fe3c2e19dcc"
 val haokeQaCertSha256 = "a1519f2f24b603f1cd5ab4e76ec440c5275036a8dfcc439eb1ab868f35d0ddb2"
@@ -21,7 +21,9 @@ val haokeQaCertSha256 = "a1519f2f24b603f1cd5ab4e76ec440c5275036a8dfcc439eb1ab868
 @Suppress("UnstableApiUsage")
 android {
     compileSdk = 37
-    ndkVersion = "30.0.15729638"
+    ndkVersion = System.getenv("HAOKE_NDK_VERSION")?.takeIf { it.isNotBlank() }
+        ?: project.findProperty("haokeNdkVersion")?.toString()?.takeIf { it.isNotBlank() }
+        ?: "30.0.16248370"
 
     buildFeatures {
         compose = true

@@ -54,6 +54,8 @@ import org.dolphinemu.dolphinemu.features.input.model.ControllerInterface
 import org.dolphinemu.dolphinemu.features.input.model.DolphinSensorEventListener
 import org.dolphinemu.dolphinemu.features.input.model.InputMappingBooleanSetting
 import org.dolphinemu.dolphinemu.features.input.model.InputMappingIntSetting
+import org.dolphinemu.dolphinemu.features.input.model.InputOverrider
+import org.dolphinemu.dolphinemu.features.input.model.InputOverrider.ControlId
 import org.dolphinemu.dolphinemu.features.input.model.controlleremu.ControlGroup
 import org.dolphinemu.dolphinemu.features.input.model.controlleremu.EmulatedController
 import org.dolphinemu.dolphinemu.features.settings.model.AchievementModel
@@ -118,6 +120,10 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     private var fastForwardEnabled = false
     private var gamepadAutoHiddenToastShown = false
     private val shakeResetHandler = Handler(Looper.getMainLooper())
+    private var wiiShakePressedDown = false
+    private var wiiShakeStartedAtMs = 0L
+    private var wiiShakeActiveControllerIndex = -1
+    private var haokeRegisteredShakeOverriderIndex = -1
     private val hotkeyMatcher = HaokeHotkeyManager.RuntimeMatcher()
     private var lastQuickStateActionMs = 0L
     private var quickStateToast: Toast? = null
@@ -136,9 +142,16 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     private val requestChangeDisc = registerForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Throwable) {
+            }
             NativeLibrary.ChangeDisc(uri.toString())
         }
     }
@@ -412,7 +425,14 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun onDestroy() {
-        shakeResetHandler.removeCallbacksAndMessages(null)
+        releaseWiiShakeImmediate()
+        if (haokeRegisteredShakeOverriderIndex in 0..3) {
+            try {
+                InputOverrider.unregisterWii(haokeRegisteredShakeOverriderIndex)
+            } catch (_: Throwable) {
+            }
+            haokeRegisteredShakeOverriderIndex = -1
+        }
         hotkeyMatcher.reset()
         quickStateToast?.cancel()
         quickStateToast = null
@@ -509,6 +529,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             } else {
                 mlpMenu.width = cutInsets.right + menuWidth
             }
+            v.layoutParams = mlpMenu
             NativeLibrary.SetObscuredPixelsTop(cutInsets.top)
             NativeLibrary.SetObscuredPixelsLeft(cutInsets.left)
             windowInsets
@@ -526,6 +547,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             BooleanSetting.MAIN_JOYSTICK_REL_CENTER.boolean
         menu.findItem(R.id.menu_haoke_quick_save_overlay)?.isChecked =
             HaokeLibraryStore.isQuickSaveOverlayEnabled(this)
+        menu.findItem(R.id.menu_haoke_quick_speed_overlay)?.isChecked =
+            HaokeLibraryStore.isQuickSpeedOverlayEnabled(this)
         menu.findItem(R.id.menu_haoke_touch_haptic)?.isChecked =
             HaokeLibraryStore.isTouchHapticEnabled(this)
         menu.findItem(R.id.menu_haoke_auto_hide_gamepad)?.isChecked =
@@ -584,6 +607,22 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY -> {
                 item.isChecked = !item.isChecked
                 HaokeLibraryStore.setQuickSaveOverlayEnabled(this, item.isChecked)
+                if (item.isChecked && !BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
+                    BooleanSetting.MAIN_ENABLE_SAVESTATES.setBoolean(settings, true)
+                    settings.saveSettings()
+                    NativeLibrary.ReloadConfig()
+                    Toast.makeText(
+                        this,
+                        R.string.haoke_toast_savestates_auto_enabled,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                emulationFragment?.updateHaokeOverlaysVisibility()
+            }
+
+            MENU_ACTION_HAOKE_QUICK_SPEED_OVERLAY -> {
+                item.isChecked = !item.isChecked
+                HaokeLibraryStore.setQuickSpeedOverlayEnabled(this, item.isChecked)
                 emulationFragment?.updateHaokeOverlaysVisibility()
             }
         }
@@ -625,7 +664,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             MENU_ACTION_LOAD_SLOT4 -> NativeLibrary.LoadState(3)
             MENU_ACTION_LOAD_SLOT5 -> NativeLibrary.LoadState(4)
             MENU_ACTION_LOAD_SLOT6 -> NativeLibrary.LoadState(5)
-            MENU_ACTION_CHANGE_DISC -> requestChangeDisc.launch("*/*")
+            MENU_ACTION_CHANGE_DISC -> requestChangeDisc.launch(arrayOf("*/*"))
 
             MENU_SET_IR_MODE -> setIRMode()
             MENU_ACTION_CHOOSE_DOUBLETAP -> chooseDoubleTapButton()
@@ -694,6 +733,12 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         hotkeyMatcher.reset()
         HaokeHotkeysDialog.show(this) {
             reloadHotkeys()
+            if (fastForwardEnabled) {
+                val targetSpeed = HaokeLibraryStore.getFastForwardSpeed(this)
+                FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, targetSpeed)
+                settings.saveSettings()
+                NativeLibrary.ReloadConfig()
+            }
             emulationFragment?.updateHaokeOverlaysVisibility()
         }
     }
@@ -703,6 +748,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             HaokeHotkeyManager.HotkeyAction.QUICK_SAVE -> performQuickSave(fromShortcut = true)
             HaokeHotkeyManager.HotkeyAction.QUICK_LOAD -> performQuickLoad(fromShortcut = true)
             HaokeHotkeyManager.HotkeyAction.TOGGLE_FAST_FORWARD -> toggleFastForward()
+            HaokeHotkeyManager.HotkeyAction.WII_SHAKE -> triggerWiiShakePulse()
             HaokeHotkeyManager.HotkeyAction.TAKE_SCREENSHOT -> takeGalleryScreenshot()
             HaokeHotkeyManager.HotkeyAction.TOGGLE_MENU -> {
                 if (!closeSubmenu()) {
@@ -815,16 +861,21 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
 
     fun toggleFastForward(): Boolean {
         fastForwardEnabled = !fastForwardEnabled
-        val targetSpeed = if (fastForwardEnabled) 2.0f else 1.0f
+        val configuredSpeed = HaokeLibraryStore.getFastForwardSpeed(this)
+        val targetSpeed = if (fastForwardEnabled) configuredSpeed else 1.0f
         FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, targetSpeed)
         settings.saveSettings()
         NativeLibrary.ReloadConfig()
         emulationFragment?.updateHaokeOverlaysVisibility()
-        Toast.makeText(
-            this,
-            if (fastForwardEnabled) R.string.haoke_toast_fast_forward_on else R.string.haoke_toast_fast_forward_off,
-            Toast.LENGTH_SHORT
-        ).show()
+        val toastText = if (fastForwardEnabled) {
+            getString(
+                R.string.haoke_toast_fast_forward_speed_on,
+                HaokeLibraryStore.formatSpeedShort(configuredSpeed)
+            )
+        } else {
+            getString(R.string.haoke_toast_fast_forward_off)
+        }
+        Toast.makeText(this, toastText, Toast.LENGTH_SHORT).show()
         return fastForwardEnabled
     }
 
@@ -1025,24 +1076,104 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         }
     }
 
-    fun triggerWiiShakePulse() {
-        val sensorQualifier = try {
-            ControllerInterface.getAllDeviceStrings().firstOrNull { it.contains("Device Sensors") }
+    private fun resolveActiveWiimoteIndex(): Int {
+        val raw = try {
+            IntSetting.MAIN_OVERLAY_WII_CONTROLLER.int - 4
         } catch (_: Throwable) {
-            null
-        } ?: "Android/0/Device Sensors"
+            0
+        }
+        return raw.coerceIn(0, 3)
+    }
 
-        try {
-            ControllerInterface.dispatchSensorEvent(sensorQualifier, "Accel Up", 26.0f)
-            ControllerInterface.dispatchSensorEvent(sensorQualifier, "Accel Right", 18.0f)
+    private fun applyWiiShakeOverride(controllerIndex: Int, active: Boolean) {
+        val controls = intArrayOf(
+            ControlId.WIIMOTE_SHAKE_X,
+            ControlId.WIIMOTE_SHAKE_Y,
+            ControlId.WIIMOTE_SHAKE_Z,
+            ControlId.NUNCHUK_SHAKE_X,
+            ControlId.NUNCHUK_SHAKE_Y,
+            ControlId.NUNCHUK_SHAKE_Z
+        )
+        if (active) {
+            // 无论触屏按键是否隐藏（如外接蓝牙手柄模式），先确保该 Wii 遥控器端口已挂接 InputOverrider
+            if (!BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean) {
+                InputOverrider.registerWii(controllerIndex)
+                haokeRegisteredShakeOverriderIndex = controllerIndex
+            }
+            for (c in controls) {
+                InputOverrider.setControlState(controllerIndex, c, 1.0)
+            }
+        } else {
+            for (c in controls) {
+                InputOverrider.clearControlState(controllerIndex, c)
+            }
+        }
+    }
+
+    private fun releaseWiiShakeImmediate() {
+        shakeResetHandler.removeCallbacksAndMessages(null)
+        wiiShakePressedDown = false
+        val idx = wiiShakeActiveControllerIndex
+        if (idx in 0..3) {
+            try {
+                applyWiiShakeOverride(idx, false)
+            } catch (_: Throwable) {
+            }
+            wiiShakeActiveControllerIndex = -1
+        }
+    }
+
+    /**
+     * 屏幕摇晃悬浮键按下/抬起回调：按下即刻触发 0 延迟摇晃，按住期间持续摇晃，
+     * 轻点抬手时保底持续 300ms（约 1.8 个 6Hz 完整往返正弦加速度周期），确保《超级马力欧银河》等游戏 100% 识别旋转。
+     */
+    fun setWiiShakePressed(pressed: Boolean) {
+        if (!NativeLibrary.IsRunning() || !NativeLibrary.IsEmulatingWii()) return
+        if (pressed) {
+            val idx = resolveActiveWiimoteIndex()
             shakeResetHandler.removeCallbacksAndMessages(null)
+            wiiShakePressedDown = true
+            wiiShakeStartedAtMs = SystemClock.elapsedRealtime()
+            wiiShakeActiveControllerIndex = idx
+            try {
+                applyWiiShakeOverride(idx, true)
+            } catch (e: Throwable) {
+                Log.error("Failed to start Wii shake override: ${e.message}")
+            }
+        } else {
+            wiiShakePressedDown = false
+            val elapsed = SystemClock.elapsedRealtime() - wiiShakeStartedAtMs
+            val remaining = (WII_SHAKE_MIN_PULSE_MS - elapsed).coerceAtLeast(0L)
+            shakeResetHandler.removeCallbacksAndMessages(null)
+            if (remaining <= 0L) {
+                releaseWiiShakeImmediate()
+            } else {
+                shakeResetHandler.postDelayed({
+                    if (!wiiShakePressedDown) {
+                        releaseWiiShakeImmediate()
+                    }
+                }, remaining)
+            }
+        }
+    }
+
+    /**
+     * 实体按键/手柄一键摇晃脉冲（同样走 Dolphin 原生 Wiimote/Nunchuk EmulateShake，不会被真实传感器 200Hz 覆盖）。
+     */
+    fun triggerWiiShakePulse() {
+        if (!NativeLibrary.IsRunning() || !NativeLibrary.IsEmulatingWii()) return
+        val idx = resolveActiveWiimoteIndex()
+        shakeResetHandler.removeCallbacksAndMessages(null)
+        wiiShakePressedDown = false
+        wiiShakeStartedAtMs = SystemClock.elapsedRealtime()
+        wiiShakeActiveControllerIndex = idx
+        try {
+            applyWiiShakeOverride(idx, true)
             shakeResetHandler.postDelayed({
-                try {
-                    ControllerInterface.dispatchSensorEvent(sensorQualifier, "Accel Up", 0.0f)
-                    ControllerInterface.dispatchSensorEvent(sensorQualifier, "Accel Right", 0.0f)
-                } catch (_: Throwable) {
+                if (!wiiShakePressedDown) {
+                    releaseWiiShakeImmediate()
                 }
-            }, 220L)
+            }, WII_SHAKE_MIN_PULSE_MS)
         } catch (e: Throwable) {
             Log.error("Failed to dispatch Wii shake pulse: ${e.message}")
         }
@@ -1647,6 +1778,9 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         const val MENU_ACTION_HAOKE_WII_PRESETS = 104
         const val MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY = 105
         const val MENU_ACTION_HAOKE_HOTKEYS = 106
+        const val MENU_ACTION_HAOKE_QUICK_SPEED_OVERLAY = 107
+
+        private const val WII_SHAKE_MIN_PULSE_MS = 300L
 
         init {
             buttonsActionsMap.apply {
@@ -1665,21 +1799,37 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
                 append(R.id.menu_haoke_wii_shake_shortcut, MENU_ACTION_HAOKE_WII_SHAKE_SHORTCUT)
                 append(R.id.menu_haoke_wii_presets, MENU_ACTION_HAOKE_WII_PRESETS)
                 append(R.id.menu_haoke_quick_save_overlay, MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY)
+                append(R.id.menu_haoke_quick_speed_overlay, MENU_ACTION_HAOKE_QUICK_SPEED_OVERLAY)
                 append(R.id.menu_haoke_hotkeys, MENU_ACTION_HAOKE_HOTKEYS)
             }
         }
 
         @JvmStatic
-        fun launch(activity: FragmentActivity, filePaths: Array<String>, riivolution: Boolean, fromIntent: Boolean = false) {
+        @JvmOverloads
+        fun launch(
+            activity: FragmentActivity,
+            filePaths: Array<String>,
+            riivolution: Boolean,
+            fromIntent: Boolean = false,
+            sourceIntent: Intent? = null
+        ) {
             if (ignoreLaunchRequests)
                 return
 
-            performLaunchChecks(activity, fromIntent) { launchWithoutChecks(activity, filePaths, riivolution, null) }
+            performLaunchChecks(activity, fromIntent) {
+                launchWithoutChecks(activity, filePaths, riivolution, null, sourceIntent)
+            }
         }
 
         @JvmStatic
-        fun launch(activity: FragmentActivity, filePath: String, riivolution: Boolean, fromIntent: Boolean = false) =
-            launch(activity, arrayOf(filePath), riivolution, fromIntent)
+        @JvmOverloads
+        fun launch(
+            activity: FragmentActivity,
+            filePath: String,
+            riivolution: Boolean,
+            fromIntent: Boolean = false,
+            sourceIntent: Intent? = null
+        ) = launch(activity, arrayOf(filePath), riivolution, fromIntent, sourceIntent)
 
         @JvmStatic
         fun launchWithSavestate(activity: FragmentActivity, filePaths: Array<String>, savestatePath: String) {
@@ -1687,7 +1837,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
                 return
 
             performLaunchChecks(activity, false) {
-                launchWithoutChecks(activity, filePaths, false, savestatePath)
+                launchWithoutChecks(activity, filePaths, false, savestatePath, null)
             }
         }
 
@@ -1695,7 +1845,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             activity: FragmentActivity,
             filePaths: Array<String>,
             riivolution: Boolean,
-            initialSavestatePath: String?
+            initialSavestatePath: String?,
+            sourceIntent: Intent?
         ) {
             ignoreLaunchRequests = true
             val launcher = Intent(activity, EmulationActivity::class.java)
@@ -1703,6 +1854,16 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             launcher.putExtra(EXTRA_RIIVOLUTION, riivolution)
             if (!initialSavestatePath.isNullOrBlank()) {
                 launcher.putExtra(EXTRA_INITIAL_SAVESTATE, initialSavestatePath)
+            }
+            // 透传外部前端（天马G 等）授予的 content:// 临时读取权限，避免 MainActivity.finish() 提前回收权限
+            if (sourceIntent != null) {
+                if (sourceIntent.clipData != null) {
+                    launcher.clipData = sourceIntent.clipData
+                    launcher.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } else if (sourceIntent.data != null) {
+                    launcher.data = sourceIntent.data
+                    launcher.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             }
             activity.startActivity(launcher)
         }

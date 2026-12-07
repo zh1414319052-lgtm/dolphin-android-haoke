@@ -116,6 +116,43 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- 浩科7：屏幕虚拟「加速 / 快进」快捷悬浮按键（支持开关、激活高亮态、编辑布局自由拖拽） -->
+    <LinearLayout
+        android:id="@+id/haoke_quick_speed_button"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_console_quick_speed"
+        android:clickable="true"
+        android:contentDescription="@string/haoke_overlay_quick_speed_cd"
+        android:focusable="false"
+        android:gravity="center"
+        android:minWidth="58dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:id="@+id/haoke_quick_speed_icon"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_console_fast_forward"
+            app:tint="#FFFFD080" />
+
+        <TextView
+            android:id="@+id/haoke_quick_speed_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:includeFontPadding="false"
+            android:text="@string/haoke_overlay_quick_speed_short"
+            android:textColor="#FFFFFFFF"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- 浩科5/6：Wii 体感“摇晃”悬浮快捷键（支持编辑布局自由拖拽） -->
     <ImageButton
         android:id="@+id/haoke_wii_shake_button"

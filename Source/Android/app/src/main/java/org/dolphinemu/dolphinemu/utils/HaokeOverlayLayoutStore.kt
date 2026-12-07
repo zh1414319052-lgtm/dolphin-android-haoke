@@ -19,6 +19,7 @@ object HaokeOverlayLayoutStore {
         PERF_HUD("perf_hud"),
         QUICK_SAVE("quick_save"),
         QUICK_LOAD("quick_load"),
+        QUICK_SPEED("quick_speed"),
         WII_SHAKE("wii_shake")
     }
 
@@ -47,10 +48,13 @@ object HaokeOverlayLayoutStore {
                 NormalizedPoint(0.50f, 0.0f)
 
             FloatingWidget.QUICK_SAVE ->
-                if (portrait) NormalizedPoint(0.20f, 0.96f) else NormalizedPoint(0.32f, 0.0f)
+                if (portrait) NormalizedPoint(0.16f, 0.96f) else NormalizedPoint(0.30f, 0.0f)
 
             FloatingWidget.QUICK_LOAD ->
-                if (portrait) NormalizedPoint(0.80f, 0.96f) else NormalizedPoint(0.68f, 0.0f)
+                if (portrait) NormalizedPoint(0.84f, 0.96f) else NormalizedPoint(0.70f, 0.0f)
+
+            FloatingWidget.QUICK_SPEED ->
+                if (portrait) NormalizedPoint(0.50f, 0.96f) else NormalizedPoint(0.02f, 0.24f)
 
             FloatingWidget.WII_SHAKE ->
                 if (portrait) NormalizedPoint(0.98f, 0.50f) else NormalizedPoint(0.98f, 0.50f)

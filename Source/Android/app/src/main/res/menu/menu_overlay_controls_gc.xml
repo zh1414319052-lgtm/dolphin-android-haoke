@@ -29,6 +29,11 @@
         android:title="@string/haoke_overlay_quick_save_buttons"/>
 
     <item
+        android:id="@+id/menu_haoke_quick_speed_overlay"
+        android:checkable="true"
+        android:title="@string/haoke_overlay_quick_speed_button"/>
+
+    <item
         android:id="@+id/menu_haoke_hotkeys"
         android:title="@string/haoke_hotkeys_menu_title"/>
 

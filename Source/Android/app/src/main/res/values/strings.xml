@@ -1214,7 +1214,7 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="haoke_overlay_quick_save_buttons_desc">Shows floating Save &amp; Load buttons on screen. Drag them in Overlay Controls → Edit Layout.</string>
     <string name="haoke_hotkeys_menu_title">Hotkeys &amp; Quick Buttons</string>
     <string name="haoke_hotkeys_settings_title">Hotkeys &amp; Quick Buttons</string>
-    <string name="haoke_hotkeys_settings_desc">Bind gamepad/keyboard shortcuts (single key or combo) and toggle on-screen Save/Load buttons.</string>
+    <string name="haoke_hotkeys_settings_desc">Bind gamepad/keyboard shortcuts (single key or combo) and toggle on-screen Save/Load/Fast-Forward buttons.</string>
     <string name="haoke_hotkeys_dialog_title">Hotkeys &amp; Quick Buttons</string>
     <string name="haoke_hotkeys_quick_slot_title">Quick Save / Load Slot</string>
     <string name="haoke_hotkeys_quick_slot_desc">Slot used by on-screen Save/Load buttons, hotkeys, and in-game Quick Save/Load.</string>
@@ -1234,11 +1234,26 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="haoke_hotkeys_bound_replaced">Bound %1$s to %2$s (replaced %3$s)</string>
     <string name="haoke_hotkey_action_quick_save">Quick Save</string>
     <string name="haoke_hotkey_action_quick_load">Quick Load</string>
-    <string name="haoke_hotkey_action_fast_forward">Toggle 2x Fast-Forward</string>
+    <string name="haoke_hotkey_action_fast_forward">Toggle Fast-Forward</string>
+    <string name="haoke_hotkey_action_wii_shake">Wii Shake (Spin / Motion)</string>
     <string name="haoke_hotkey_action_screenshot">Take HD Screenshot</string>
     <string name="haoke_hotkey_action_toggle_menu">Toggle In-Game Menu</string>
     <string name="haoke_toast_savestates_disabled">Savestates are disabled in settings</string>
+    <string name="haoke_toast_savestates_auto_enabled">Savestates enabled automatically</string>
     <string name="haoke_toast_quick_saved">Quick saved (%1$s)</string>
     <string name="haoke_toast_quick_loaded">Quick loaded (%1$s)</string>
     <string name="haoke_toast_quick_load_empty">No savestate yet in %1$s</string>
+
+    <!-- Haoke 7: On-screen Fast-Forward button, configurable speed multiplier & Wii Shake shortcut -->
+    <string name="haoke_overlay_quick_speed_short">FF</string>
+    <string name="haoke_overlay_quick_speed_cd">Fast-Forward</string>
+    <string name="haoke_overlay_quick_speed_button">Show Fast-Forward button</string>
+    <string name="haoke_overlay_quick_speed_button_desc">Shows a floating Fast-Forward button on screen. Drag it in Overlay Controls → Edit Layout.</string>
+    <string name="haoke_hotkeys_speed_multiplier_title">Fast-Forward Speed</string>
+    <string name="haoke_hotkeys_speed_multiplier_desc">Target speed for on-screen Fast-Forward button, menu chip, and hotkey.</string>
+    <string name="haoke_speed_15x">1.5x (Mild)</string>
+    <string name="haoke_speed_2x">2x (Standard)</string>
+    <string name="haoke_speed_3x">3x (Fast)</string>
+    <string name="haoke_speed_max">MAX (Unlimited)</string>
+    <string name="haoke_toast_fast_forward_speed_on">Fast-forward enabled (%1$s)</string>
 </resources>

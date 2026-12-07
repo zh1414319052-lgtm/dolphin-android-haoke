@@ -13,11 +13,11 @@
     "PR #14794 (Android: Use TitleDatabase for game list), 4 commits applied; CMakeLists hunk re-applied by hand"
   ],
   "applicationId": "org.dolphinemu.dolphinemu.haoke",
-  "versionName": "2609b-Haoke.5",
-  "versionCode": 4313405,
-  "apkFile": "海豚模拟器_2609b-Haoke.5_Android_正式版.apk",
-  "apkSha256": "e35fce3d1c125138a1a0168609f84d31c1d976e07bd8ee27b4f002dbda1c8ce6",
-  "apkBytes": 33589979,
+  "versionName": "2609b-Haoke.7",
+  "versionCode": 4313407,
+  "apkFile": "海豚模拟器_2609b-Haoke.7_Android_正式版.apk",
+  "apkSha256": "fd10ef8224dcf432947cfa2e37d1c673a365a9c09754c685ee704eec5f46502f",
+  "apkBytes": 33638200,
   "signingCertificateSha256": "00b08cf5d8ee48b38113b0f2a6bf24bee83fb262ec0286a2d0fa8fe3c2e19dcc",
   "signedUpdateClient": {
     "protocol": "Haoke Android v2 (Ed25519)",
@@ -40,6 +40,15 @@
     "Haoke 5: In-game 2.5D quick toolbar (2x fast-forward, HD gallery screenshot, 1x/2x/3x resolution, FPS+temp HUD pill, auto-save toggle, Wii preset/haptics)",
     "Haoke 5: Compact saves & config ZIP backup/restore (skips caches/shaders, merge-safe, Zip Slip protected)",
     "Haoke 5: Chinese cheats importer from .txt/.ini file or clipboard (UTF-8/GB18030/GBK auto-decode, Gecko & AR)",
-    "Haoke 5: Landscape two-pane handheld console shelf + quick Light/Dark/System console theme switcher"
+    "Haoke 5: Landscape two-pane handheld console shelf + quick Light/Dark/System console theme switcher",
+    "Haoke 6: Separated draggable Speed & Battery Temp HUD pill (top-center safe area + independent Statistics toggle) clear of top-right native FPS",
+    "Haoke 6: On-screen floating Quick Save / Quick Load buttons (toggleable, symmetric anti-misclick layout, follows opacity/scale, draggable in Edit Layout, resets with overlay)",
+    "Haoke 6: Customizable physical gamepad/keyboard/volume hotkeys (single keys, 2-key combos & analog L2/R2 triggers) with selectable quick slot",
+    "Haoke 7: Enabled EnableSaveStates and RecursiveISOPaths by default on Android; auto-enables EnableSaveStates when toggling on-screen Save/Load",
+    "Haoke 7: Compacted in-game left drawer & Hotkeys dialog for landscape tablets/phones with wider sw600dp drawer and vertical fading edge + persistent scrollbars",
+    "Haoke 7: Added toggleable & draggable on-screen Fast-Forward floating button + configurable speed multiplier (1.5x / 2x / 3x / MAX)",
+    "Haoke 7: Rebuilt Wii Shake via native InputOverrider -> WiimoteEmu/Nunchuk EmulateShake() 200Hz sinusoidal shake (press-and-hold + 300ms min pulse) + Wii Shake physical hotkey",
+    "Haoke 7: Fixed case-insensitive .ISO/.WBFS/.RVZ extension checks, switched single-file open & disc swap to OpenDocument(), added platform tab game counts & auto-switch",
+    "Haoke 7: Enhanced Pegasus Frontend (天马G) launcher compatibility (onNewIntent, SelectedGame/SelectedGames, FLAG_GRANT_READ_URI_PERMISSION & clipData passthrough)"
   ]
 }

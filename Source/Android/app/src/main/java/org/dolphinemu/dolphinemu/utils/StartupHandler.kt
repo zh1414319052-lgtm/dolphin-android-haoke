@@ -28,14 +28,27 @@ object StartupHandler {
             TvUtil.scheduleSyncingChannel(parent)
         }
 
-        val gamesToLaunch = getGamesFromIntent(parent.intent)
-        if (gamesToLaunch != null && gamesToLaunch.isNotEmpty()) {
-            // Start the emulation activity, send the ISO passed in and finish the main activity
-            EmulationActivity.launch(parent, gamesToLaunch, false, true)
-        }
+        handleFrontendIntent(parent, parent.intent)
     }
 
-    private fun getGamesFromIntent(intent: Intent): Array<String>? {
+    /**
+     * Haoke: supports Pegasus Frontend (天马G), Daijisho, ES-DE and other launchers via
+     * ClipData, Intent.data, AutoStartFiles, AutoStartFile, SelectedGames or SelectedGame.
+     */
+    @JvmStatic
+    fun handleFrontendIntent(parent: FragmentActivity, intent: Intent?): Boolean {
+        if (intent == null) return false
+        val gamesToLaunch = getGamesFromIntent(intent)
+        if (gamesToLaunch != null && gamesToLaunch.isNotEmpty()) {
+            // Start the emulation activity, send the ISO passed in and finish the main activity
+            EmulationActivity.launch(parent, gamesToLaunch, false, true, intent)
+            return true
+        }
+        return false
+    }
+
+    @JvmStatic
+    fun getGamesFromIntent(intent: Intent): Array<String>? {
         // Priority order when looking for game paths in an intent:
         //
         // Specifying multiple discs (for multi-disc games) is prioritized over specifying a single
@@ -48,16 +61,22 @@ object StartupHandler {
 
         // 1. Content URI, multiple
         val clipData: ClipData? = intent.clipData
-        if (clipData != null) {
-            val uris = Array(clipData.itemCount) { i ->
-                clipData.getItemAt(i).uri?.toString() ?: "null"
+        if (clipData != null && clipData.itemCount > 0) {
+            val uris = ArrayList<String>(clipData.itemCount)
+            for (i in 0 until clipData.itemCount) {
+                val u = clipData.getItemAt(i).uri?.toString()
+                if (!u.isNullOrBlank()) {
+                    uris.add(u)
+                }
             }
-            return uris
+            if (uris.isNotEmpty()) {
+                return uris.toTypedArray()
+            }
         }
 
         // 2. Content URI, single
         val uri: Uri? = intent.data
-        if (uri != null) {
+        if (uri != null && !uri.toString().isBlank()) {
             return arrayOf(uri.toString())
         }
 
@@ -65,12 +84,14 @@ object StartupHandler {
         if (extras != null) {
             // 3. File path, multiple
             val paths = extras.getStringArray("AutoStartFiles")
-            if (paths != null) {
+                ?: extras.getStringArray("SelectedGames")
+            if (paths != null && paths.isNotEmpty()) {
                 return paths
             }
 
-            // 4. File path, single
+            // 4. File path, single (supports standard AutoStartFile and legacy frontend SelectedGame)
             val path = extras.getString("AutoStartFile")
+                ?: extras.getString("SelectedGame")
             if (!TextUtils.isEmpty(path)) {
                 return arrayOf(path!!)
             }

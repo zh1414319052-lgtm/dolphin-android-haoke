@@ -136,6 +136,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         }
         binding.haokeQuickSaveLabel?.let { HaokeFonts.apply(it, 700) }
         binding.haokeQuickLoadLabel?.let { HaokeFonts.apply(it, 700) }
+        binding.haokeQuickSpeedLabel?.let { HaokeFonts.apply(it, 700) }
 
         binding.haokeQuickSaveButton?.let { btn ->
             attachFloatingDragAndClick(
@@ -161,17 +162,34 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 emulationActivity?.performQuickLoad(fromShortcut = true)
             }
         }
-        binding.haokeWiiShakeButton?.let { btn ->
+        binding.haokeQuickSpeedButton?.let { btn ->
             attachFloatingDragAndClick(
                 target = btn,
-                widget = FloatingWidget.WII_SHAKE,
+                widget = FloatingWidget.QUICK_SPEED,
                 alwaysDraggable = false
             ) {
                 if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
                     btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
-                emulationActivity?.triggerWiiShakePulse()
+                emulationActivity?.toggleFastForward()
             }
+        }
+        binding.haokeWiiShakeButton?.let { btn ->
+            attachFloatingDragAndClick(
+                target = btn,
+                widget = FloatingWidget.WII_SHAKE,
+                alwaysDraggable = false,
+                onPressChanged = { pressed ->
+                    if (pressed) {
+                        if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
+                            btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        }
+                        emulationActivity?.setWiiShakePressed(true)
+                    } else {
+                        emulationActivity?.setWiiShakePressed(false)
+                    }
+                }
+            ) {}
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutEmulation) { _, windowInsets ->
@@ -190,6 +208,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             binding.haokePerfHudPill,
             binding.haokeQuickSaveButton,
             binding.haokeQuickLoadButton,
+            binding.haokeQuickSpeedButton,
             binding.haokeWiiShakeButton
         ).forEach { v ->
             v.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
@@ -296,6 +315,10 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         b.haokeQuickSaveButton?.visibility = if (quickOverlayOn) View.VISIBLE else View.GONE
         b.haokeQuickLoadButton?.visibility = if (quickOverlayOn) View.VISIBLE else View.GONE
 
+        val quickSpeedOn = HaokeLibraryStore.isQuickSpeedOverlayEnabled(ctx) &&
+            (showTouch || editing)
+        b.haokeQuickSpeedButton?.visibility = if (quickSpeedOn) View.VISIBLE else View.GONE
+
         val isWii = NativeLibrary.IsGameMetadataValid() && NativeLibrary.IsEmulatingWii()
         val overlayType = if (isWii) InputOverlay.configuredControllerType else InputOverlay.OVERLAY_NONE
         val needShake = isWii &&
@@ -358,6 +381,28 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             scaleX = buttonScale
             scaleY = buttonScale
         }
+        val ffActive = emulationActivity?.isFastForwardActive() == true
+        val ffSpeedLabel = context?.let {
+            HaokeLibraryStore.formatSpeedShort(HaokeLibraryStore.getFastForwardSpeed(it))
+        } ?: "2x"
+        b.haokeQuickSpeedButton?.apply {
+            animate().cancel()
+            setBackgroundResource(
+                when {
+                    editing -> R.drawable.bg_console_floating_edit
+                    ffActive -> R.drawable.bg_console_quick_speed_active
+                    else -> R.drawable.bg_console_quick_speed
+                }
+            )
+            alpha = if (ffActive && !editing) maxOf(buttonAlpha, 0.92f) else buttonAlpha
+            scaleX = buttonScale
+            scaleY = buttonScale
+        }
+        b.haokeQuickSpeedLabel?.text = if (ffActive) {
+            ffSpeedLabel
+        } else {
+            getString(R.string.haoke_overlay_quick_speed_short)
+        }
         b.haokeWiiShakeButton?.apply {
             animate().cancel()
             setBackgroundResource(if (editing) R.drawable.bg_console_floating_edit else R.drawable.bg_console_shake_fab)
@@ -403,6 +448,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         place(b.haokePerfHudPill, FloatingWidget.PERF_HUD)
         place(b.haokeQuickSaveButton, FloatingWidget.QUICK_SAVE)
         place(b.haokeQuickLoadButton, FloatingWidget.QUICK_LOAD)
+        place(b.haokeQuickSpeedButton, FloatingWidget.QUICK_SPEED)
         place(b.haokeWiiShakeButton, FloatingWidget.WII_SHAKE)
     }
 
@@ -410,6 +456,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         target: View,
         widget: FloatingWidget,
         alwaysDraggable: Boolean,
+        onPressChanged: ((Boolean) -> Unit)? = null,
         onClick: () -> Unit
     ) {
         val touchSlop = ViewConfiguration.get(target.context).scaledTouchSlop
@@ -418,6 +465,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         var startViewX = 0f
         var startViewY = 0f
         var dragging = false
+        var pressDispatched = false
 
         target.setOnTouchListener { v, event ->
             val canDrag = alwaysDraggable || isConfiguringControls
@@ -431,6 +479,10 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     if (!isConfiguringControls) {
                         val baseScale = currentFloatingScale(widget)
                         v.animate().scaleX(baseScale * 0.92f).scaleY(baseScale * 0.92f).setDuration(70L).start()
+                        if (onPressChanged != null) {
+                            pressDispatched = true
+                            onPressChanged(true)
+                        }
                     }
                     true
                 }
@@ -441,6 +493,10 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     val dy = event.rawY - downRawY
                     if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
                         dragging = true
+                        if (pressDispatched) {
+                            pressDispatched = false
+                            onPressChanged?.invoke(false)
+                        }
                         // 恢复因按下造成的缩放，顺滑拖动
                         applyFloatingWidgetsAppearance(isConfiguringControls)
                     }
@@ -458,6 +514,10 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 }
 
                 MotionEvent.ACTION_UP -> {
+                    if (pressDispatched) {
+                        pressDispatched = false
+                        onPressChanged?.invoke(false)
+                    }
                     applyFloatingWidgetsAppearance(isConfiguringControls)
                     if (dragging) {
                         val container = _binding?.layoutEmulation
@@ -487,6 +547,10 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    if (pressDispatched) {
+                        pressDispatched = false
+                        onPressChanged?.invoke(false)
+                    }
                     applyFloatingWidgetsAppearance(isConfiguringControls)
                     dragging = false
                     true
@@ -509,8 +573,10 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             1.0f
         }
         val speedLabel = when {
-            speed <= 0f -> "MAX"
+            speed <= 0.05f -> "MAX"
+            speed >= 2.5f -> "3x"
             speed >= 1.75f -> "2x"
+            speed >= 1.25f -> "1.5x"
             else -> "1x"
         }
         b.haokePerfHudPill?.text = if (tenths > 0) {

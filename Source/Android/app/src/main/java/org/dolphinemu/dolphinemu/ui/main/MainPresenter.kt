@@ -56,9 +56,16 @@ class MainPresenter(private val mainView: MainView, private val activity: Fragme
     }
 
     private val requestGameFile = activity.registerForActivityResult(
-        ActivityResultContracts.GetContent()
+        ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
+            try {
+                activity.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Throwable) {
+            }
             FileBrowserHelper.runAfterExtensionCheck(
                 activity, uri, FileBrowserHelper.GAME_LIKE_EXTENSIONS
             ) { EmulationActivity.launch(activity, uri.toString(), false) }
@@ -154,7 +161,7 @@ class MainPresenter(private val mainView: MainView, private val activity: Fragme
         }
 
         R.id.menu_open_file -> {
-            requestGameFile.launch("*/*")
+            requestGameFile.launch(arrayOf("*/*"))
             true
         }
 
@@ -231,11 +238,7 @@ class MainPresenter(private val mainView: MainView, private val activity: Fragme
         val recursive = BooleanSetting.MAIN_RECURSIVE_ISO_PATHS.boolean
         val childNames = ContentHandler.getChildNames(uri, recursive)
         if (Arrays.stream(childNames).noneMatch {
-                FileBrowserHelper.GAME_EXTENSIONS.contains(
-                    FileBrowserHelper.getExtension(
-                        it, false
-                    )
-                )
+                FileBrowserHelper.isSupportedExtension(it, FileBrowserHelper.GAME_EXTENSIONS)
             }) {
             MaterialAlertDialogBuilder(activity).setMessage(
                 activity.getString(

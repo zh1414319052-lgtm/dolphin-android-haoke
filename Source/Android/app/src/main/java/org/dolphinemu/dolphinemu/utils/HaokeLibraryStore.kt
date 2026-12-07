@@ -42,7 +42,12 @@ object HaokeLibraryStore {
     private const val KEY_PERF_HUD = "perf_temp_hud_enabled"
     private const val KEY_SHAKE_SHORTCUT = "wii_shake_shortcut_enabled"
     private const val KEY_QUICK_SAVE_OVERLAY = "quick_save_overlay_enabled"
+    private const val KEY_QUICK_SPEED_OVERLAY = "quick_speed_overlay_enabled"
+    private const val KEY_FAST_FORWARD_SPEED = "fast_forward_speed_multiplier"
     private const val KEY_QUICK_STATE_SLOT = "quick_state_slot"
+
+    /** 默认快进倍率（2.0x；支持 1.5f / 2.0f / 3.0f / 0.0f 不限速）。 */
+    const val DEFAULT_FAST_FORWARD_SPEED = 2.0f
 
     /** 默认快捷存读档槽位（索引 9，对应原版菜单「快速存档 / 快速读档」槽位 10）。 */
     const val DEFAULT_QUICK_STATE_SLOT = 9
@@ -225,6 +230,36 @@ object HaokeLibraryStore {
 
     fun setQuickSaveOverlayEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_QUICK_SAVE_OVERLAY, enabled).apply()
+    }
+
+    /** 屏幕虚拟「加速 / 快进」悬浮按键开关（默认开启，支持点按切换快进，可随时关闭或编辑拖拽）。 */
+    fun isQuickSpeedOverlayEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_QUICK_SPEED_OVERLAY, true)
+
+    fun setQuickSpeedOverlayEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_QUICK_SPEED_OVERLAY, enabled).apply()
+    }
+
+    /** 加速倍率：1.5f / 2.0f / 3.0f / 0.0f（不限速 MAX）。 */
+    fun getFastForwardSpeed(context: Context): Float =
+        normalizeFastForwardSpeed(prefs(context).getFloat(KEY_FAST_FORWARD_SPEED, DEFAULT_FAST_FORWARD_SPEED))
+
+    fun setFastForwardSpeed(context: Context, speed: Float) {
+        prefs(context).edit().putFloat(KEY_FAST_FORWARD_SPEED, normalizeFastForwardSpeed(speed)).apply()
+    }
+
+    fun normalizeFastForwardSpeed(speed: Float): Float = when {
+        speed <= 0.05f -> 0.0f
+        speed < 1.75f -> 1.5f
+        speed < 2.5f -> 2.0f
+        else -> 3.0f
+    }
+
+    fun formatSpeedShort(speed: Float): String = when {
+        speed <= 0.05f -> "MAX"
+        speed < 1.75f -> "1.5x"
+        speed < 2.5f -> "2x"
+        else -> "3x"
     }
 
     /** 快捷存读档使用的槽位索引：默认 9（对应原版菜单「快速存档/读档」槽位 10），也可设为 0..5（槽位 1..6）。 */

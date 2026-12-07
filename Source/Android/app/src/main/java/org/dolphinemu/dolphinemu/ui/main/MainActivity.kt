@@ -3,6 +3,7 @@
 package org.dolphinemu.dolphinemu.ui.main
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity(), MainView, OnRefreshListener, ThemeProv
     private var updateController: HaokeUpdateController? = null
 
     private var gridViewMode = false
+    private var hasAutoSwitchedToNonEmptyTab = false
     private var fullVersionString: String = BuildConfig.VERSION_NAME
     private var currentSearchQuery: String = ""
     private var currentLibraryFilter: HaokeLibraryStore.LibraryFilter = HaokeLibraryStore.LibraryFilter.ALL
@@ -416,6 +418,12 @@ class MainActivity : AppCompatActivity(), MainView, OnRefreshListener, ThemeProv
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        StartupHandler.handleFrontendIntent(this, intent)
+    }
+
     override fun onResume() {
         ThemeHelper.setCorrectTheme(this)
 
@@ -501,8 +509,43 @@ class MainActivity : AppCompatActivity(), MainView, OnRefreshListener, ThemeProv
     override fun setRefreshing(refreshing: Boolean) =
         forEachPlatformGamesView { view: PlatformGamesView -> view.setRefreshing(refreshing) }
 
-    override fun showGames() =
+    override fun showGames() {
         forEachPlatformGamesView { obj: PlatformGamesView -> obj.showGames() }
+        updatePlatformTabCountsAndAutoSwitch()
+    }
+
+    private fun updatePlatformTabCountsAndAutoSwitch() {
+        val counts = intArrayOf(
+            GameFileCacheManager.getGameFilesForPlatformTab(PlatformTab.GAMECUBE).size,
+            GameFileCacheManager.getGameFilesForPlatformTab(PlatformTab.WII).size,
+            GameFileCacheManager.getGameFilesForPlatformTab(PlatformTab.WIIWARE).size
+        )
+        val baseTitles = arrayOf(
+            getString(R.string.haoke_tab_gamecube),
+            getString(R.string.haoke_tab_wii),
+            getString(R.string.haoke_tab_wiiware)
+        )
+        val labels = arrayOf(
+            binding.labelTabGamecube,
+            binding.labelTabWii,
+            binding.labelTabWiiware
+        )
+        for (i in counts.indices) {
+            labels[i].text = if (counts[i] > 0) "${baseTitles[i]} (${counts[i]})" else baseTitles[i]
+        }
+
+        // 若当前停留的平台标签页无游戏，而其他平台（如仅添加 Wii ISO 时）已有扫描到的游戏，自动切换到有游戏的标签页
+        val adapter = binding.pagerPlatforms.adapter ?: return
+        val currentIdx = binding.pagerPlatforms.currentItem.coerceIn(0, counts.lastIndex)
+        if (!hasAutoSwitchedToNonEmptyTab && counts[currentIdx] == 0) {
+            val firstNonEmpty = counts.indexOfFirst { it > 0 }
+            if (firstNonEmpty in 0 until adapter.count) {
+                hasAutoSwitchedToNonEmptyTab = true
+                binding.pagerPlatforms.setCurrentItem(firstNonEmpty, false)
+                updatePlatformRailSelection(firstNonEmpty)
+            }
+        }
+    }
 
     override fun reloadGrid() {
         forEachPlatformGamesView { obj: PlatformGamesView -> obj.refetchMetadata() }

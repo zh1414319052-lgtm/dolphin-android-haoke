@@ -60,4 +60,20 @@ class HaokeLibraryStoreTest {
         val safe = HaokeLibraryStore.sanitizeFileToken("../bad/game:name?test")
         assertTrue(!safe.contains("/") && !safe.contains("\\") && !safe.contains(":"))
     }
+
+    @Test
+    fun normalizesFastForwardSpeedAndCaseInsensitiveExtensions() {
+        assertEquals(1.5f, HaokeLibraryStore.normalizeFastForwardSpeed(1.5f), 0.001f)
+        assertEquals(2.0f, HaokeLibraryStore.normalizeFastForwardSpeed(2.0f), 0.001f)
+        assertEquals(3.0f, HaokeLibraryStore.normalizeFastForwardSpeed(3.0f), 0.001f)
+        assertEquals(0.0f, HaokeLibraryStore.normalizeFastForwardSpeed(0.0f), 0.001f)
+        assertEquals("MAX", HaokeLibraryStore.formatSpeedShort(0.0f))
+        assertEquals("2x", HaokeLibraryStore.formatSpeedShort(2.0f))
+
+        assertTrue(FileBrowserHelper.isSupportedExtension("SuperMarioGalaxy.ISO", FileBrowserHelper.GAME_EXTENSIONS))
+        assertTrue(FileBrowserHelper.isSupportedExtension("Game.Iso", FileBrowserHelper.GAME_EXTENSIONS))
+        assertTrue(FileBrowserHelper.isSupportedExtension("Mario.WBFS", FileBrowserHelper.GAME_EXTENSIONS))
+        assertTrue(FileBrowserHelper.isSupportedExtension("Zelda.RVZ", FileBrowserHelper.GAME_EXTENSIONS))
+        assertTrue(!FileBrowserHelper.isSupportedExtension("readme.TXT", FileBrowserHelper.GAME_EXTENSIONS))
+    }
 }

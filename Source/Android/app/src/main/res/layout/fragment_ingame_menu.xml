@@ -15,9 +15,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="8dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="6dp">
 
         <View
             android:layout_width="13dp"
@@ -63,15 +63,18 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="14dp" />
 
-    <!-- 将快捷面板与功能列表统一置于滚动区内，横屏 360dp 高度下也清晰舒展 -->
+    <!-- 将快捷面板与功能列表统一置于滚动区内，开启纵向边缘渐隐与常显滚动条，横屏手机与平板均不会误以为被截断 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginHorizontal="10dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:fadeScrollbars="false"
-        android:scrollbarSize="4dp">
+        android:fadingEdgeLength="22dp"
+        android:requiresFadingEdge="vertical"
+        android:scrollbarSize="4dp"
+        android:scrollbars="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -84,10 +87,10 @@
                 android:id="@+id/haoke_ingame_quick_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="6dp"
                 android:background="@drawable/bg_console_recessed_field"
                 android:orientation="vertical"
-                android:padding="5dp">
+                android:padding="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -315,10 +318,10 @@
         android:id="@+id/menu_exit"
         style="@style/InGameMenuOption"
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="6dp"
+        android:layout_height="38dp"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp"
         android:background="@drawable/bg_console_btn_danger"
         android:gravity="center"
         android:includeFontPadding="false"

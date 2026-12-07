@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 浩科7：平板与大屏横屏放宽左侧游戏内菜单，防止较长菜单项被截断 -->
+    <dimen name="menu_width">300dp</dimen>
+</resources>

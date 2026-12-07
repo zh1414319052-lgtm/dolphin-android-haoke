@@ -14,6 +14,7 @@ import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.activities.CustomFilePickerActivity
 import org.dolphinemu.dolphinemu.features.settings.model.StringSetting
 import java.io.File
+import java.util.Locale
 
 object FileBrowserHelper {
     @JvmField
@@ -114,7 +115,7 @@ object FileBrowserHelper {
             extension = getExtension(ContentHandler.getDisplayName(uri), false)
         }
 
-        if (extension != null && validExtensions.contains(extension)) {
+        if (extension != null && validExtensions.contains(extension.lowercase(Locale.ENGLISH))) {
             runnable.run()
             return
         }
@@ -149,6 +150,12 @@ object FileBrowserHelper {
             return null
         }
         return fileName.substring(dotIndex + if (includeDot) 0 else 1)
+    }
+
+    @JvmStatic
+    fun isSupportedExtension(fileName: String?, validExtensions: Set<String>): Boolean {
+        val ext = getExtension(fileName, false)?.lowercase(Locale.ENGLISH) ?: return false
+        return validExtensions.contains(ext)
     }
 
     @JvmStatic

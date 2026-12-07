@@ -20,7 +20,10 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.databinding.DialogHaokeHotkeysBinding
+import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
+import org.dolphinemu.dolphinemu.features.settings.model.NativeConfig
 import org.dolphinemu.dolphinemu.utils.AppLanguage
+import org.dolphinemu.dolphinemu.utils.DirectoryInitialization
 import org.dolphinemu.dolphinemu.utils.HaokeFonts
 import org.dolphinemu.dolphinemu.utils.HaokeHotkeyManager
 import org.dolphinemu.dolphinemu.utils.HaokeHotkeyManager.HotkeyAction
@@ -41,6 +44,28 @@ object HaokeHotkeysDialog {
         0, 1, 2, 3, 4, 5
     )
 
+    private val speedOptions = floatArrayOf(1.5f, 2.0f, 3.0f, 0.0f)
+
+    fun ensureSavestatesEnabledIfNeeded(context: Context): Boolean {
+        if (!DirectoryInitialization.areDolphinDirectoriesReady()) return false
+        return try {
+            if (!BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
+                BooleanSetting.MAIN_ENABLE_SAVESTATES.setBoolean(NativeConfig.LAYER_BASE, true)
+                NativeConfig.save(NativeConfig.LAYER_BASE)
+                Toast.makeText(
+                    context,
+                    R.string.haoke_toast_savestates_auto_enabled,
+                    Toast.LENGTH_SHORT
+                ).show()
+                true
+            } else {
+                false
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     fun show(context: Context, onChanged: (() -> Unit)? = null) {
         val inflater = LayoutInflater.from(context)
         val binding = DialogHaokeHotkeysBinding.inflate(inflater)
@@ -49,10 +74,22 @@ object HaokeHotkeysDialog {
         binding.switchQuickSaveOverlay.isChecked = HaokeLibraryStore.isQuickSaveOverlayEnabled(context)
         binding.switchQuickSaveOverlay.setOnCheckedChangeListener { _, isChecked ->
             HaokeLibraryStore.setQuickSaveOverlayEnabled(context, isChecked)
+            if (isChecked) {
+                ensureSavestatesEnabledIfNeeded(context)
+            }
             onChanged?.invoke()
         }
         binding.rowQuickOverlayToggle.setOnClickListener {
             binding.switchQuickSaveOverlay.toggle()
+        }
+
+        binding.switchQuickSpeedOverlay.isChecked = HaokeLibraryStore.isQuickSpeedOverlayEnabled(context)
+        binding.switchQuickSpeedOverlay.setOnCheckedChangeListener { _, isChecked ->
+            HaokeLibraryStore.setQuickSpeedOverlayEnabled(context, isChecked)
+            onChanged?.invoke()
+        }
+        binding.rowQuickSpeedToggle.setOnClickListener {
+            binding.switchQuickSpeedOverlay.toggle()
         }
 
         fun refreshSlotLabel() {
@@ -64,6 +101,19 @@ object HaokeHotkeysDialog {
         binding.rowQuickSlotPicker.setOnClickListener {
             showSlotPickerDialog(context) {
                 refreshSlotLabel()
+                onChanged?.invoke()
+            }
+        }
+
+        fun refreshSpeedLabel() {
+            val speed = HaokeLibraryStore.getFastForwardSpeed(context)
+            binding.textSpeedMultiplierValue.text = HaokeLibraryStore.formatSpeedShort(speed)
+        }
+        refreshSpeedLabel()
+        HaokeMotion.attachHardwarePress(binding.textSpeedMultiplierValue, 0.94f)
+        binding.rowSpeedMultiplierPicker.setOnClickListener {
+            showSpeedPickerDialog(context) {
+                refreshSpeedLabel()
                 onChanged?.invoke()
             }
         }
@@ -110,8 +160,8 @@ object HaokeHotkeysDialog {
                 )
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = (48f * density).toInt()
-                setPadding(0, (6f * density).toInt(), 0, (6f * density).toInt())
+                minimumHeight = (42f * density).toInt()
+                setPadding(0, (4f * density).toInt(), 0, (4f * density).toInt())
                 isClickable = true
                 isFocusable = true
             }
@@ -166,6 +216,27 @@ object HaokeHotkeysDialog {
             .setPositiveButton(R.string.emulation_done, null)
             .create()
         dialog.show()
+    }
+
+    private fun showSpeedPickerDialog(context: Context, onSelected: () -> Unit) {
+        val current = HaokeLibraryStore.getFastForwardSpeed(context)
+        val labels = arrayOf(
+            context.getString(R.string.haoke_speed_15x),
+            context.getString(R.string.haoke_speed_2x),
+            context.getString(R.string.haoke_speed_3x),
+            context.getString(R.string.haoke_speed_max)
+        )
+        val checked = speedOptions.indexOfFirst { kotlin.math.abs(it - current) < 0.05f }
+            .coerceAtLeast(1)
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.haoke_hotkeys_speed_multiplier_title)
+            .setSingleChoiceItems(labels, checked) { d, which ->
+                HaokeLibraryStore.setFastForwardSpeed(context, speedOptions[which])
+                onSelected()
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showSlotPickerDialog(context: Context, onSelected: () -> Unit) {
@@ -377,6 +448,7 @@ object HaokeHotkeysDialog {
         HotkeyAction.QUICK_SAVE -> R.string.haoke_hotkey_action_quick_save
         HotkeyAction.QUICK_LOAD -> R.string.haoke_hotkey_action_quick_load
         HotkeyAction.TOGGLE_FAST_FORWARD -> R.string.haoke_hotkey_action_fast_forward
+        HotkeyAction.WII_SHAKE -> R.string.haoke_hotkey_action_wii_shake
         HotkeyAction.TAKE_SCREENSHOT -> R.string.haoke_hotkey_action_screenshot
         HotkeyAction.TOGGLE_MENU -> R.string.haoke_hotkey_action_toggle_menu
     }
