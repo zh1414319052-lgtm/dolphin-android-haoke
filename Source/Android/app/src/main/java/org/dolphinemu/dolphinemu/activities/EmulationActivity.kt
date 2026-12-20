@@ -55,7 +55,6 @@ import org.dolphinemu.dolphinemu.features.input.model.DolphinSensorEventListener
 import org.dolphinemu.dolphinemu.features.input.model.InputMappingBooleanSetting
 import org.dolphinemu.dolphinemu.features.input.model.InputMappingIntSetting
 import org.dolphinemu.dolphinemu.features.input.model.InputOverrider
-import org.dolphinemu.dolphinemu.features.input.model.InputOverrider.ControlId
 import org.dolphinemu.dolphinemu.features.input.model.controlleremu.ControlGroup
 import org.dolphinemu.dolphinemu.features.input.model.controlleremu.EmulatedController
 import org.dolphinemu.dolphinemu.features.settings.model.AchievementModel
@@ -117,9 +116,14 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     private var launchSystemMenu = false
     private var initialSavestatePath: String? = null
     private var menuToastShown = false
-    private var fastForwardEnabled = false
+    private val speedOverride = org.dolphinemu.dolphinemu.utils.HaokeSpeedOverride()
+    private val fastForwardEnabled get() = speedOverride.enabled
     private var gamepadAutoHiddenToastShown = false
     private val shakeResetHandler = Handler(Looper.getMainLooper())
+    internal val motionInputs = org.dolphinemu.dolphinemu.overlay.HaokeMotionInputs { port, control, value ->
+        if (value == null) InputOverrider.clearControlState(port, control)
+        else InputOverrider.setControlState(port, control, value)
+    }
     private var wiiShakePressedDown = false
     private var wiiShakeStartedAtMs = 0L
     private var wiiShakeActiveControllerIndex = -1
@@ -273,6 +277,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         setContentView(binding.root)
 
         setInsets()
+        supportFragmentManager.addOnBackStackChangedListener { updateStatePanes() }
+        updateStatePanes()
 
         // Find or create the EmulationFragment
         emulationFragment = supportFragmentManager
@@ -314,8 +320,12 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (!isChangingConfigurations) {
-            emulationFragment!!.saveTemporaryState()
+        // Never enqueue a second save on a CPU thread already shutting down.
+        if (!isChangingConfigurations && !isFinishing && !exiting && stateWrite?.isActive != true &&
+            NativeLibrary.IsRunning() && !NativeLibrary.IsNetPlayRunning() &&
+            !NativeLibrary.IsShowingAlertMessage() && !AchievementModel.isHardcoreModeActive()
+        ) {
+            emulationFragment?.saveTemporaryState()
         }
 
         outState.apply {
@@ -357,7 +367,14 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             enableFullscreenImmersive()
         } else {
             hotkeyMatcher.reset()
+            cancelMotion()
+            emulationFragment?.cancelOverlayTouches()
         }
+    }
+
+    internal fun cancelMotion() {
+        releaseWiiShakeImmediate()
+        motionInputs.cancelTouches()
     }
 
     override fun onResume() {
@@ -385,6 +402,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun onPause() {
+        restoreOriginalSpeed()
+        releaseWiiShakeImmediate()
         hotkeyMatcher.reset()
         super.onPause()
     }
@@ -436,14 +455,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         hotkeyMatcher.reset()
         quickStateToast?.cancel()
         quickStateToast = null
-        if (fastForwardEnabled) {
-            try {
-                FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, 1.0f)
-                settings.saveSettings()
-            } catch (_: Throwable) {
-            }
-            fastForwardEnabled = false
-        }
+        stateDialog?.dismiss()
+        restoreOriginalSpeed()
         super.onDestroy()
         settings.close()
     }
@@ -564,6 +577,14 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.menu_haoke_probe) {
+            org.dolphinemu.dolphinemu.dialogs.HaokeInputTest.show(this)
+            return true
+        }
+        if (item.itemId == R.id.menu_haoke_motion_keys) {
+            emulationFragment?.chooseMotionKeys()
+            return true
+        }
         val action = buttonsActionsMap[item.itemId, -1]
         if (action >= 0) {
             if (item.isCheckable) {
@@ -607,16 +628,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             MENU_ACTION_HAOKE_QUICK_SAVE_OVERLAY -> {
                 item.isChecked = !item.isChecked
                 HaokeLibraryStore.setQuickSaveOverlayEnabled(this, item.isChecked)
-                if (item.isChecked && !BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
-                    BooleanSetting.MAIN_ENABLE_SAVESTATES.setBoolean(settings, true)
-                    settings.saveSettings()
-                    NativeLibrary.ReloadConfig()
-                    Toast.makeText(
-                        this,
-                        R.string.haoke_toast_savestates_auto_enabled,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+                if (item.isChecked) statesAvailable()
                 emulationFragment?.updateHaokeOverlaysVisibility()
             }
 
@@ -652,18 +664,10 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             MENU_ACTION_QUICK_LOAD -> performQuickLoad(fromShortcut = false)
             MENU_ACTION_SAVE_ROOT -> showSubMenu(SaveOrLoad.SAVE)
             MENU_ACTION_LOAD_ROOT -> showSubMenu(SaveOrLoad.LOAD)
-            MENU_ACTION_SAVE_SLOT1 -> NativeLibrary.SaveState(0)
-            MENU_ACTION_SAVE_SLOT2 -> NativeLibrary.SaveState(1)
-            MENU_ACTION_SAVE_SLOT3 -> NativeLibrary.SaveState(2)
-            MENU_ACTION_SAVE_SLOT4 -> NativeLibrary.SaveState(3)
-            MENU_ACTION_SAVE_SLOT5 -> NativeLibrary.SaveState(4)
-            MENU_ACTION_SAVE_SLOT6 -> NativeLibrary.SaveState(5)
-            MENU_ACTION_LOAD_SLOT1 -> NativeLibrary.LoadState(0)
-            MENU_ACTION_LOAD_SLOT2 -> NativeLibrary.LoadState(1)
-            MENU_ACTION_LOAD_SLOT3 -> NativeLibrary.LoadState(2)
-            MENU_ACTION_LOAD_SLOT4 -> NativeLibrary.LoadState(3)
-            MENU_ACTION_LOAD_SLOT5 -> NativeLibrary.LoadState(4)
-            MENU_ACTION_LOAD_SLOT6 -> NativeLibrary.LoadState(5)
+            in MENU_ACTION_SAVE_SLOT1..MENU_ACTION_SAVE_SLOT6 ->
+                requestState(menuAction - MENU_ACTION_SAVE_SLOT1, save = true)
+            in MENU_ACTION_LOAD_SLOT1..MENU_ACTION_LOAD_SLOT6 ->
+                requestState(menuAction - MENU_ACTION_LOAD_SLOT1, save = false)
             MENU_ACTION_CHANGE_DISC -> requestChangeDisc.launch(arrayOf("*/*"))
 
             MENU_SET_IR_MODE -> setIRMode()
@@ -733,12 +737,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         hotkeyMatcher.reset()
         HaokeHotkeysDialog.show(this) {
             reloadHotkeys()
-            if (fastForwardEnabled) {
-                val targetSpeed = HaokeLibraryStore.getFastForwardSpeed(this)
-                FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, targetSpeed)
-                settings.saveSettings()
-                NativeLibrary.ReloadConfig()
-            }
+            if (fastForwardEnabled) applyTemporarySpeed(HaokeLibraryStore.getFastForwardSpeed(this))
             emulationFragment?.updateHaokeOverlaysVisibility()
         }
     }
@@ -764,47 +763,147 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         quickStateToast?.show()
     }
 
-    fun performQuickSave(fromShortcut: Boolean) {
+    private var stateWrite: kotlinx.coroutines.Job? = null
+    private var stateDialog: androidx.appcompat.app.AlertDialog? = null
+    private var exiting = false
+
+    private fun statesAvailable(): Boolean {
+        if (!NativeLibrary.IsRunning()) return false
+        val reason = when {
+            !BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean -> R.string.haoke_toast_savestates_disabled
+            AchievementModel.isHardcoreModeActive() || NativeLibrary.IsNetPlayRunning() ->
+                R.string.haoke_state_game_blocked
+            else -> return true
+        }
+        showQuickStateToast(getString(reason))
+        return false
+    }
+
+    fun performQuickSave(fromShortcut: Boolean, held: Boolean = false) =
+        quickState(save = true, fromShortcut, held)
+
+    fun performQuickLoad(fromShortcut: Boolean, held: Boolean = false) =
+        quickState(save = false, fromShortcut, held)
+
+    private fun quickState(save: Boolean, fromShortcut: Boolean, held: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (fromShortcut && now - lastQuickStateActionMs < 350L) return
         lastQuickStateActionMs = now
+        requestState(HaokeLibraryStore.getQuickStateSlot(this), save, held)
+    }
 
-        if (!BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
-            showQuickStateToast(getString(R.string.haoke_toast_savestates_disabled))
+    /** Negative slot denotes the exit save, which has its own file on both platforms. */
+    fun requestState(slot: Int, save: Boolean, held: Boolean = false, refreshed: () -> Unit = {}) {
+        if (exiting || isFinishing || stateDialog?.isShowing == true || !statesAvailable()) return
+        if (stateWrite?.isActive == true) {
+            showQuickStateToast(getString(R.string.haoke_state_busy))
             return
         }
-        if (!NativeLibrary.IsRunning()) return
+        val userDir = DirectoryInitialization.getUserDirectory().orEmpty()
+        val gameId = getCurrentGameIdOrFallback()
+        val auto = slot < 0
+        if (auto && (save || gameId.isBlank() || userDir.isBlank())) return
+        val autoFile = if (auto) HaokeLibraryStore.getAutoSaveFile(userDir, gameId) else null
+        val stamp = autoFile?.lastModified() ?: NativeLibrary.GetUnixTimeOfStateSlot(slot)
+        val label = if (auto) getString(R.string.haoke_state_auto_label)
+            else HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
+        if (!save && (stamp <= 0 || autoFile?.length() == 0L)) {
+            showQuickStateToast(getString(R.string.haoke_toast_quick_load_empty, label))
+            return
+        }
+        fun runAction() {
+            if (exiting || !statesAvailable() || gameId != getCurrentGameIdOrFallback()) return
+            if (save) {
+                stateWrite = lifecycleScope.launch {
+                    if (saveAndCapture(slot, userDir, gameId, stamp)) {
+                        showQuickStateToast(getString(R.string.haoke_state_saved, label))
+                        refreshed()
+                    } else {
+                        showQuickStateToast(getString(R.string.haoke_state_failed))
+                    }
+                }
+            } else {
+                if (autoFile != null) NativeLibrary.LoadStateAs(autoFile.absolutePath)
+                else NativeLibrary.LoadState(slot)
+            }
+        }
+        if (held || (save && stamp == 0L)) {
+            runAction()
+            return
+        }
+        val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(stamp))
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(if (save) R.string.haoke_state_replace else R.string.haoke_state_read, label))
+            .setMessage(getString(if (save) R.string.haoke_state_save_warning else R.string.haoke_state_load_warning, time))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(if (save) R.string.emulation_savestate else R.string.emulation_loadstate) { _, _ ->
+                runAction()
+            }
+        if (userDir.isNotBlank() && gameId.isNotBlank()) {
+            val thumb = if (auto) HaokeLibraryStore.getAutoSaveThumbFile(userDir, gameId)
+                else HaokeLibraryStore.getSavestateThumbFile(userDir, gameId, slot)
+            if (thumb.isFile && thumb.length() in 1..2_097_152L) {
+                android.graphics.BitmapFactory.decodeFile(thumb.absolutePath)?.let { image ->
+                    builder.setView(android.widget.ImageView(this).apply {
+                        adjustViewBounds = true
+                        maxHeight = resources.displayMetrics.heightPixels / 3
+                        setImageBitmap(image)
+                    })
+                }
+            }
+        }
+        stateDialog = builder.setOnDismissListener { stateDialog = null }.show()
+    }
 
-        val slot = HaokeLibraryStore.getQuickStateSlot(this)
-        captureSavestateThumbnail(slot)
-        NativeLibrary.SaveState(slot)
-        if (fromShortcut) {
-            val slotLabel = HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
-            showQuickStateToast(getString(R.string.haoke_toast_quick_saved, slotLabel))
+    // Wait on a worker for the actual writer, never on the UI thread. A failed write
+    // must leave the preview of the previous slot intact.
+    private suspend fun saveAndCapture(slot: Int, userDir: String, gameId: String, before: Long): Boolean {
+        val preview = kotlinx.coroutines.CompletableDeferred<Bitmap?>()
+        emulationFragment?.captureSurfaceBitmap(preview = true) { image ->
+            if (!preview.complete(image)) image?.recycle()
+        } ?: preview.complete(null)
+        val autoFile = if (slot < 0) HaokeLibraryStore.getAutoSaveFile(userDir, gameId) else null
+        if (autoFile != null) {
+            autoFile.parentFile?.mkdirs()
+            NativeLibrary.SaveStateAs(autoFile.absolutePath)
+        } else {
+            NativeLibrary.SaveState(slot)
+        }
+        return withContext(Dispatchers.IO) {
+            NativeLibrary.WaitForPendingSaves()
+            val after = autoFile?.lastModified() ?: NativeLibrary.GetUnixTimeOfStateSlot(slot)
+            val ok = after > 0L && after != before
+            val image = kotlinx.coroutines.withTimeoutOrNull(850L) { preview.await() }
+            preview.cancel()
+            try {
+                if (ok && userDir.isNotBlank() && gameId.isNotBlank()) {
+                    val thumb = if (autoFile != null) HaokeLibraryStore.getAutoSaveThumbFile(userDir, gameId)
+                        else HaokeLibraryStore.getSavestateThumbFile(userDir, gameId, slot)
+                    if (image != null) {
+                        writeStatePreview(thumb, image)
+                    } else {
+                        thumb.delete() // A stale preview can point players at the wrong slot.
+                    }
+                }
+            } catch (e: Exception) {
+                Log.error("State preview unavailable: ${e.message}")
+            } finally {
+                image?.recycle()
+            }
+            ok
         }
     }
 
-    fun performQuickLoad(fromShortcut: Boolean) {
-        val now = SystemClock.elapsedRealtime()
-        if (fromShortcut && now - lastQuickStateActionMs < 350L) return
-        lastQuickStateActionMs = now
-
-        if (!BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean) {
-            showQuickStateToast(getString(R.string.haoke_toast_savestates_disabled))
-            return
-        }
-        if (!NativeLibrary.IsRunning()) return
-
-        val slot = HaokeLibraryStore.getQuickStateSlot(this)
-        if (!AchievementModel.isHardcoreModeActive() && NativeLibrary.GetUnixTimeOfStateSlot(slot) == 0L) {
-            val slotLabel = HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
-            showQuickStateToast(getString(R.string.haoke_toast_quick_load_empty, slotLabel))
-            return
-        }
-        NativeLibrary.LoadState(slot)
-        if (fromShortcut && !AchievementModel.isHardcoreModeActive()) {
-            val slotLabel = HaokeHotkeysDialog.formatQuickSlotLabel(this, slot)
-            showQuickStateToast(getString(R.string.haoke_toast_quick_loaded, slotLabel))
+    private fun writeStatePreview(thumb: File, image: Bitmap) {
+        val output = android.util.AtomicFile(thumb)
+        val stream = output.startWrite()
+        try {
+            check(image.compress(Bitmap.CompressFormat.JPEG, 82, stream))
+            output.finishWrite(stream)
+        } catch (e: Exception) {
+            output.failWrite(stream)
+            thumb.delete()
+            throw e
         }
     }
 
@@ -820,52 +919,25 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         return File(firstPath).nameWithoutExtension.take(16)
     }
 
-    fun captureSavestateThumbnail(slotIndex: Int, onSaved: (() -> Unit)? = null) {
-        val userDir = DirectoryInitialization.getUserDirectory()
-        val gameId = getCurrentGameIdOrFallback()
-        if (userDir.isNullOrBlank() || gameId.isBlank()) {
-            onSaved?.invoke()
-            return
-        }
-        emulationFragment?.captureSurfaceBitmap { bitmap ->
-            if (bitmap == null) {
-                onSaved?.invoke()
-                return@captureSurfaceBitmap
-            }
-            lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    val targetW = 320
-                    val targetH = ((bitmap.height.toFloat() / bitmap.width.coerceAtLeast(1)) * targetW)
-                        .roundToInt()
-                        .coerceIn(120, 240)
-                    val scaled = Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
-                    if (scaled !== bitmap) bitmap.recycle()
-                    val file = HaokeLibraryStore.getSavestateThumbFile(userDir, gameId, slotIndex)
-                    file.parentFile?.mkdirs()
-                    FileOutputStream(file).use { fos ->
-                        scaled.compress(Bitmap.CompressFormat.JPEG, 82, fos)
-                    }
-                    scaled.recycle()
-                } catch (e: Throwable) {
-                    Log.error("Failed to save state thumbnail: ${e.message}")
-                    if (!bitmap.isRecycled) bitmap.recycle()
-                }
-                withContext(Dispatchers.Main) {
-                    onSaved?.invoke()
-                }
-            }
-        }
-    }
-
     fun isFastForwardActive(): Boolean = fastForwardEnabled
 
+    private fun applyTemporarySpeed(speed: Float) {
+        val setting = FloatSetting.MAIN_EMULATION_SPEED
+        speedOverride.enable(setting.currentRunValue(), speed, setting::setCurrentRunValue)
+    }
+
+    private fun restoreOriginalSpeed() {
+        if (!fastForwardEnabled) return
+        val setting = FloatSetting.MAIN_EMULATION_SPEED
+        if (NativeLibrary.IsUninitialized()) speedOverride.clear(null) {}
+        else speedOverride.clear(setting.currentRunValue(), setting::setCurrentRunValue)
+        emulationFragment?.updateHaokeOverlaysVisibility()
+    }
+
     fun toggleFastForward(): Boolean {
-        fastForwardEnabled = !fastForwardEnabled
+        if (!NativeLibrary.IsRunning()) return false
         val configuredSpeed = HaokeLibraryStore.getFastForwardSpeed(this)
-        val targetSpeed = if (fastForwardEnabled) configuredSpeed else 1.0f
-        FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, targetSpeed)
-        settings.saveSettings()
-        NativeLibrary.ReloadConfig()
+        if (fastForwardEnabled) restoreOriginalSpeed() else applyTemporarySpeed(configuredSpeed)
         emulationFragment?.updateHaokeOverlaysVisibility()
         val toastText = if (fastForwardEnabled) {
             getString(
@@ -1015,47 +1087,53 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         showToast: Boolean
     ) {
         val gameId = getCurrentGameIdOrFallback()
-        if (persist) {
-            HaokeLibraryStore.setWiiPresetForGame(this, gameId, preset)
-        }
         if (preset == HaokeLibraryStore.WiiControlPreset.CUSTOM) {
+            if (persist) HaokeLibraryStore.setWiiPresetForGame(this, gameId, preset)
             emulationFragment?.refreshInputOverlay()
             return
         }
 
+        fun attachment(): InputMappingIntSetting {
+            val remote = EmulatedController.getWiimote(0)
+            for (i in 0 until remote.getGroupCount()) {
+                val group = remote.getGroup(i)
+                if (group.getGroupType() == ControlGroup.TYPE_ATTACHMENTS) {
+                    return InputMappingIntSetting(checkNotNull(group.getAttachmentSetting()))
+                }
+            }
+            error("Remote extension is unavailable")
+        }
+        fun sideways() = InputMappingBooleanSetting(EmulatedController.getSidewaysWiimoteSetting(0))
+        val extension = when (preset) {
+            HaokeLibraryStore.WiiControlPreset.NUNCHUK -> 1
+            HaokeLibraryStore.WiiControlPreset.CLASSIC -> 2
+            else -> 0
+        }
+        val horizontal = preset == HaokeLibraryStore.WiiControlPreset.SIDEWAYS
         try {
-            IntSetting.WIIMOTE_1_SOURCE.setInt(settings, 1)
-            IntSetting.MAIN_OVERLAY_WII_CONTROLLER.setInt(settings, 4)
-
-            val wiimote = EmulatedController.getWiimote(0)
-            var attachmentSetting: org.dolphinemu.dolphinemu.features.input.model.controlleremu.NumericSetting? = null
-            val groupCount = wiimote.getGroupCount()
-            for (i in 0 until groupCount) {
-                val g = wiimote.getGroup(i)
-                if (g.getGroupType() == ControlGroup.TYPE_ATTACHMENTS) {
-                    attachmentSetting = g.getAttachmentSetting()
-                    break
-                }
+            val oldSource = IntSetting.WIIMOTE_1_SOURCE.int
+            val oldPort = IntSetting.MAIN_OVERLAY_WII_CONTROLLER.int
+            val oldExtension = attachment().int
+            val oldHorizontal = sideways().boolean
+            fun update(source: Int, port: Int, ext: Int, orientation: Boolean) {
+                IntSetting.WIIMOTE_1_SOURCE.setInt(settings, source)
+                IntSetting.MAIN_OVERLAY_WII_CONTROLLER.setInt(settings, port)
+                attachment().setInt(settings, ext)
+                sideways().setBoolean(settings, orientation)
+                settings.saveSettings()
+                NativeLibrary.ReloadConfig()
             }
-            val sidewaysSetting = EmulatedController.getSidewaysWiimoteSetting(0)
-
-            when (preset) {
-                HaokeLibraryStore.WiiControlPreset.SIDEWAYS -> {
-                    attachmentSetting?.let { InputMappingIntSetting(it).setInt(settings, 0) }
-                    InputMappingBooleanSetting(sidewaysSetting).setBoolean(settings, true)
-                }
-                HaokeLibraryStore.WiiControlPreset.NUNCHUK -> {
-                    attachmentSetting?.let { InputMappingIntSetting(it).setInt(settings, 1) }
-                    InputMappingBooleanSetting(sidewaysSetting).setBoolean(settings, false)
-                }
-                HaokeLibraryStore.WiiControlPreset.CLASSIC -> {
-                    attachmentSetting?.let { InputMappingIntSetting(it).setInt(settings, 2) }
-                    InputMappingBooleanSetting(sidewaysSetting).setBoolean(settings, false)
-                }
-                else -> {}
+            try {
+                update(1, 4, extension, horizontal)
+                // Reacquire controller references after reloading native mappings.
+                check(IntSetting.WIIMOTE_1_SOURCE.int == 1 &&
+                    IntSetting.MAIN_OVERLAY_WII_CONTROLLER.int == 4 &&
+                    attachment().int == extension && sideways().boolean == horizontal)
+            } catch (failure: Exception) {
+                runCatching { update(oldSource, oldPort, oldExtension, oldHorizontal) }
+                throw failure
             }
-            settings.saveSettings()
-            NativeLibrary.ReloadConfig()
+            if (persist) HaokeLibraryStore.setWiiPresetForGame(this, gameId, preset)
             emulationFragment?.refreshInputOverlay()
 
             if (showToast) {
@@ -1073,6 +1151,8 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             }
         } catch (e: Throwable) {
             Log.error("Failed to apply Wii preset: ${e.message}")
+            emulationFragment?.refreshInputOverlay()
+            Toast.makeText(this, R.string.haoke_preset_failed, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1086,28 +1166,14 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     private fun applyWiiShakeOverride(controllerIndex: Int, active: Boolean) {
-        val controls = intArrayOf(
-            ControlId.WIIMOTE_SHAKE_X,
-            ControlId.WIIMOTE_SHAKE_Y,
-            ControlId.WIIMOTE_SHAKE_Z,
-            ControlId.NUNCHUK_SHAKE_X,
-            ControlId.NUNCHUK_SHAKE_Y,
-            ControlId.NUNCHUK_SHAKE_Z
-        )
-        if (active) {
-            // 无论触屏按键是否隐藏（如外接蓝牙手柄模式），先确保该 Wii 遥控器端口已挂接 InputOverrider
-            if (!BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean) {
-                InputOverrider.registerWii(controllerIndex)
-                haokeRegisteredShakeOverriderIndex = controllerIndex
-            }
-            for (c in controls) {
-                InputOverrider.setControlState(controllerIndex, c, 1.0)
-            }
-        } else {
-            for (c in controls) {
-                InputOverrider.clearControlState(controllerIndex, c)
-            }
+        if (active && !BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean) {
+            if (haokeRegisteredShakeOverriderIndex in 0..3 &&
+                haokeRegisteredShakeOverriderIndex != controllerIndex)
+                InputOverrider.unregisterWii(haokeRegisteredShakeOverriderIndex)
+            InputOverrider.registerWii(controllerIndex)
+            haokeRegisteredShakeOverriderIndex = controllerIndex
         }
+        motionInputs.setCombined(controllerIndex, active)
     }
 
     private fun releaseWiiShakeImmediate() {
@@ -1131,6 +1197,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         if (!NativeLibrary.IsRunning() || !NativeLibrary.IsEmulatingWii()) return
         if (pressed) {
             val idx = resolveActiveWiimoteIndex()
+            if (wiiShakeActiveControllerIndex != idx) releaseWiiShakeImmediate()
             shakeResetHandler.removeCallbacksAndMessages(null)
             wiiShakePressedDown = true
             wiiShakeStartedAtMs = SystemClock.elapsedRealtime()
@@ -1163,6 +1230,7 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     fun triggerWiiShakePulse() {
         if (!NativeLibrary.IsRunning() || !NativeLibrary.IsEmulatingWii()) return
         val idx = resolveActiveWiimoteIndex()
+        if (wiiShakeActiveControllerIndex != idx) releaseWiiShakeImmediate()
         shakeResetHandler.removeCallbacksAndMessages(null)
         wiiShakePressedDown = false
         wiiShakeStartedAtMs = SystemClock.elapsedRealtime()
@@ -1198,32 +1266,39 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     fun stopEmulationWithAutoSave() {
-        if (fastForwardEnabled) {
-            FloatSetting.MAIN_EMULATION_SPEED.setFloat(settings, 1.0f)
-            settings.saveSettings()
-            fastForwardEnabled = false
-        }
-        val canAutoSave = HaokeLibraryStore.isAutoSaveOnExitEnabled(this) &&
-            !launchSystemMenu &&
-            BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean &&
-            !AchievementModel.isHardcoreModeActive() &&
-            NativeLibrary.IsRunning()
-
-        if (canAutoSave) {
-            val userDir = DirectoryInitialization.getUserDirectory()
-            val gameId = getCurrentGameIdOrFallback()
-            if (!userDir.isNullOrBlank() && gameId.isNotBlank()) {
-                val autoFile = HaokeLibraryStore.getAutoSaveFile(userDir, gameId)
-                autoFile.parentFile?.mkdirs()
-                try {
-                    NativeLibrary.SaveStateAs(autoFile.absolutePath)
-                    HaokeLibraryStore.recordLastPlayed(this, gameId, paths?.firstOrNull())
-                } catch (e: Throwable) {
-                    Log.error("Auto-save on exit failed: ${e.message}")
+        if (exiting) return
+        exiting = true
+        stateDialog?.dismiss()
+        restoreOriginalSpeed()
+        cancelMotion()
+        lifecycleScope.launch {
+            try {
+                stateWrite?.join()
+                if (HaokeLibraryStore.isAutoSaveOnExitEnabled(this@EmulationActivity) &&
+                    !launchSystemMenu && BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean &&
+                    !AchievementModel.isHardcoreModeActive() && !NativeLibrary.IsNetPlayRunning() &&
+                    NativeLibrary.IsRunning()
+                ) {
+                    val userDir = DirectoryInitialization.getUserDirectory().orEmpty()
+                    val gameId = getCurrentGameIdOrFallback()
+                    if (userDir.isNotBlank() && gameId.isNotBlank()) {
+                        val stamp = HaokeLibraryStore.getAutoSaveFile(userDir, gameId).lastModified()
+                        if (saveAndCapture(-1, userDir, gameId, stamp)) {
+                            HaokeLibraryStore.recordLastPlayed(this@EmulationActivity, gameId, paths?.firstOrNull())
+                        } else {
+                            showQuickStateToast(getString(R.string.haoke_state_failed))
+                        }
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error("Auto-save on exit failed: ${e.message}")
+                showQuickStateToast(getString(R.string.haoke_state_failed))
+            } finally {
+                emulationFragment?.stopEmulation()
             }
         }
-        emulationFragment?.stopEmulation()
     }
 
     private fun latchingControls() {
@@ -1681,7 +1756,13 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         return super.dispatchGenericMotionEvent(event)
     }
 
+    private fun updateStatePanes() {
+        binding.statePanes.stateOpen =
+            supportFragmentManager.findFragmentById(R.id.frame_submenu)?.isAdded == true
+    }
+
     private fun showSubMenu(saveOrLoad: SaveOrLoad) {
+        if (exiting || !statesAvailable()) return
         // Get rid of any visible submenu
         supportFragmentManager.popBackStack(
             BACKSTACK_NAME_SUBMENU,
@@ -1836,6 +1917,16 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             if (ignoreLaunchRequests)
                 return
 
+            val reason = when {
+                !BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean -> R.string.haoke_toast_savestates_disabled
+                AchievementModel.isHardcoreModeActive() || NativeLibrary.IsNetPlayRunning() ->
+                    R.string.haoke_state_game_blocked
+                else -> null
+            }
+            if (reason != null) {
+                Toast.makeText(activity, reason, Toast.LENGTH_LONG).show()
+                return
+            }
             performLaunchChecks(activity, false) {
                 launchWithoutChecks(activity, filePaths, false, savestatePath, null)
             }

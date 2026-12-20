@@ -88,6 +88,12 @@ class CheatDetailsFragment : Fragment() {
     private fun onOkClicked() {
         clearEditErrors()
 
+        if (viewModel.isDuplicateName(cheat!!, binding.editNameInput.text.toString(),
+                binding.editCodeInput.text.toString())) {
+            binding.editName.error = getString(R.string.haoke_duplicate_cheat)
+            binding.editNameInput.requestFocus()
+            return
+        }
         val result = cheat!!.setCheat(
             binding.editNameInput.text.toString(),
             binding.editCreatorInput.text.toString(),

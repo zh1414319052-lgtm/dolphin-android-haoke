@@ -27,7 +27,7 @@
             <!-- 单行：LED + 标题 + 版本铭牌 + 居中平台滑轨 + 设置/更多圆形按键 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="@dimen/haoke_top_line"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -48,7 +48,7 @@
                     android:maxLines="1"
                     android:text="@string/app_name"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="17sp"
+                    android:textSize="@dimen/haoke_main_title"
                     android:textStyle="bold" />
 
                 <TextView
@@ -70,7 +70,7 @@
                 <LinearLayout
                     android:id="@+id/console_platform_rail"
                     android:layout_width="0dp"
-                    android:layout_height="34dp"
+                    android:layout_height="@dimen/haoke_platform_rail"
                     android:layout_marginHorizontal="12dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_console_rail_track"
@@ -107,7 +107,7 @@
                             android:maxLines="1"
                             android:text="@string/haoke_tab_gamecube"
                             android:textColor="@color/haoke_console_muted"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/haoke_platform_type" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -130,7 +130,7 @@
                             android:maxLines="1"
                             android:text="@string/haoke_tab_wii"
                             android:textColor="@color/haoke_console_ink"
-                            android:textSize="12.5sp"
+                            android:textSize="@dimen/haoke_platform_wii"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -163,14 +163,14 @@
                             android:maxLines="1"
                             android:text="@string/haoke_tab_wiiware"
                             android:textColor="@color/haoke_console_muted"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/haoke_platform_type" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <ImageButton
                     android:id="@+id/button_console_settings"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="@dimen/haoke_main_icon_size"
+                    android:layout_height="@dimen/haoke_main_icon_size"
                     android:layout_marginEnd="8dp"
                     android:background="@drawable/bg_console_circle_button"
                     android:contentDescription="@string/grid_menu_settings"
@@ -181,8 +181,8 @@
 
                 <ImageButton
                     android:id="@+id/button_console_more"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="@dimen/haoke_main_icon_size"
+                    android:layout_height="@dimen/haoke_main_icon_size"
                     android:background="@drawable/bg_console_circle_button"
                     android:contentDescription="@string/haoke_dock_more"
                     android:padding="8dp"
@@ -195,7 +195,7 @@
             <LinearLayout
                 android:id="@+id/haoke_filter_strip"
                 android:layout_width="match_parent"
-                android:layout_height="28dp"
+                android:layout_height="@dimen/haoke_filter_height"
                 android:layout_marginTop="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
@@ -203,7 +203,7 @@
                 <TextView
                     android:id="@+id/chip_filter_all"
                     android:layout_width="wrap_content"
-                    android:layout_height="26dp"
+                    android:layout_height="@dimen/haoke_library_chip"
                     android:background="@drawable/bg_console_chip_selected"
                     android:clickable="true"
                     android:focusable="true"
@@ -212,13 +212,13 @@
                     android:paddingHorizontal="12dp"
                     android:text="@string/haoke_filter_all"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="11sp"
+                    android:textSize="@dimen/haoke_library_chip_text"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/chip_filter_favorites"
                     android:layout_width="wrap_content"
-                    android:layout_height="26dp"
+                    android:layout_height="@dimen/haoke_library_chip"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_console_chip_normal"
                     android:clickable="true"
@@ -228,12 +228,12 @@
                     android:paddingHorizontal="12dp"
                     android:text="@string/haoke_filter_favorites"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="11sp" />
+                    android:textSize="@dimen/haoke_library_chip_text" />
 
                 <TextView
                     android:id="@+id/chip_filter_recent"
                     android:layout_width="wrap_content"
-                    android:layout_height="26dp"
+                    android:layout_height="@dimen/haoke_library_chip"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_console_chip_normal"
                     android:clickable="true"
@@ -243,7 +243,7 @@
                     android:paddingHorizontal="12dp"
                     android:text="@string/haoke_filter_recent"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="11sp" />
+                    android:textSize="@dimen/haoke_library_chip_text" />
 
                 <View
                     android:layout_width="0dp"
@@ -252,8 +252,8 @@
 
                 <LinearLayout
                     android:id="@+id/haoke_search_bar_container"
-                    android:layout_width="220dp"
-                    android:layout_height="26dp"
+                    android:layout_width="@dimen/haoke_search_width"
+                    android:layout_height="@dimen/haoke_search_row"
                     android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_console_recessed_field"
                     android:gravity="center_vertical"
@@ -299,7 +299,7 @@
                 <LinearLayout
                     android:id="@+id/button_console_search"
                     android:layout_width="wrap_content"
-                    android:layout_height="26dp"
+                    android:layout_height="@dimen/haoke_library_chip"
                     android:background="@drawable/bg_console_chip_normal"
                     android:clickable="true"
                     android:focusable="true"
@@ -323,7 +323,7 @@
                         android:includeFontPadding="false"
                         android:text="@string/haoke_search_action"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp" />
+                        android:textSize="@dimen/haoke_library_chip_text" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -351,7 +351,7 @@
             <LinearLayout
                 android:id="@+id/button_add_directory"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="@dimen/haoke_dock_height"
                 android:layout_weight="1"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
@@ -374,13 +374,13 @@
                     android:includeFontPadding="false"
                     android:text="@string/add_games"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/haoke_dock_label" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/dock_open_file"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="@dimen/haoke_dock_height"
                 android:layout_weight="1"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
@@ -403,13 +403,13 @@
                     android:includeFontPadding="false"
                     android:text="@string/grid_menu_open_file"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/haoke_dock_label" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/dock_refresh"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="@dimen/haoke_dock_height"
                 android:layout_weight="1"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
@@ -433,13 +433,13 @@
                     android:includeFontPadding="false"
                     android:text="@string/haoke_dock_refresh"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/haoke_dock_label" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/dock_view_mode"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="@dimen/haoke_dock_height"
                 android:layout_weight="1"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
@@ -471,7 +471,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/haoke_dock_grid"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="12sp" />
+                    android:textSize="@dimen/haoke_dock_label" />
             </LinearLayout>
 
         </LinearLayout>

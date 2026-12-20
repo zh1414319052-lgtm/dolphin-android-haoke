@@ -234,15 +234,12 @@ class MenuFragment : Fragment(), View.OnClickListener {
         super.onResume()
         val savestatesEnabled = BooleanSetting.MAIN_ENABLE_SAVESTATES.boolean
         val hardcoreEnabled = AchievementModel.isHardcoreModeActive()
-        val savestateVisibility = if (savestatesEnabled) View.VISIBLE else View.GONE
-        binding.menuQuicksave.visibility = savestateVisibility
-        binding.menuQuickload.visibility = savestateVisibility
-        binding.menuEmulationSaveRoot.visibility = savestateVisibility
-        binding.menuEmulationLoadRoot.visibility = savestateVisibility
-        // While technically the option is still enabled, AchievementManager
-        // will block the load and send a message to the screen.
-        binding.menuQuickload.paint.isStrikeThruText = hardcoreEnabled
-        binding.menuEmulationLoadRoot.paint.isStrikeThruText = hardcoreEnabled
+        val available = savestatesEnabled && !hardcoreEnabled && !NativeLibrary.IsNetPlayRunning()
+        listOf(binding.menuQuicksave, binding.menuQuickload, binding.menuEmulationSaveRoot,
+            binding.menuEmulationLoadRoot).forEach {
+            it.visibility = View.VISIBLE
+            it.alpha = if (available) 1f else 0.55f
+        }
         refreshQuickToolbarState()
     }
 

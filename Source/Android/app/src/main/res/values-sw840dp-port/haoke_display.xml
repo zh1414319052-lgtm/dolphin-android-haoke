@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="haoke_shelf_case_width">300dp</dimen>
+    <dimen name="haoke_shelf_case_height">400dp</dimen>
+    <dimen name="haoke_shelf_item_width">312dp</dimen>
+    <dimen name="haoke_shelf_height">424dp</dimen>
+</resources>

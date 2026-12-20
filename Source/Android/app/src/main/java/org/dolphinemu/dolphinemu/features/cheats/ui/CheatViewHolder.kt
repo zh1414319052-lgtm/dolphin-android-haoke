@@ -14,14 +14,14 @@ class CheatViewHolder(private val binding: ListItemCheatBinding) :
     View.OnClickListener,
     CompoundButton.OnCheckedChangeListener {
     private lateinit var viewModel: CheatsViewModel
+    private lateinit var host: CheatsActivity
     private lateinit var cheat: Cheat
-    private var position = 0
 
     override fun bind(activity: CheatsActivity, item: CheatItem, position: Int) {
+        host = activity
         binding.cheatSwitch.setOnCheckedChangeListener(null)
         viewModel = ViewModelProvider(activity)[CheatsViewModel::class.java]
         cheat = item.cheat!!
-        this.position = position
         binding.textName.text = cheat.getName()
         binding.cheatSwitch.isChecked = cheat.getEnabled()
         binding.root.setOnClickListener(this)
@@ -29,11 +29,13 @@ class CheatViewHolder(private val binding: ListItemCheatBinding) :
     }
 
     override fun onClick(root: View) {
-        viewModel.setSelectedCheat(cheat, position)
+        if (viewModel.rows.getOrNull(bindingAdapterPosition)?.cheat !== cheat) return
+        if (!host.canChangeCheat()) return
+        viewModel.setSelectedCheat(cheat)
         viewModel.openDetailsView()
     }
 
     override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
-        cheat.setEnabled(isChecked)
+        if (viewModel.rows.getOrNull(bindingAdapterPosition)?.cheat === cheat) cheat.setEnabled(isChecked)
     }
 }

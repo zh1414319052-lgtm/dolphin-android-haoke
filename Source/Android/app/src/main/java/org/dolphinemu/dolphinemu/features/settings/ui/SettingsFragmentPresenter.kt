@@ -196,7 +196,9 @@ class SettingsFragmentPresenter(
                 .map { indexedItem ->
                     val item = indexedItem.value
                     val name = item.name.toString()
-                    val description = item.description.toString()
+                    val speed = name == context.getString(R.string.haoke_hotkeys_settings_title)
+                    val description = item.description.toString() +
+                        if (speed) " 快进 加速 倍速 fast forward fast-forward speed multiplier" else ""
                     SearchableSetting(
                         name = name,
                         description = searchableMenu.category,
@@ -234,9 +236,9 @@ class SettingsFragmentPresenter(
             }
 
             val items = tryBuildSettingsList(menuTag, navigationExtras ?: Bundle(), false) ?: return
-            if (menuTag != MenuTag.SETTINGS) {
-                menus += SearchableMenu(menuTag, category, navigationExtras, items)
-            }
+            // The hotkey/multiplier dialog lives on the top-level settings screen.
+            menus += SearchableMenu(menuTag, category.ifEmpty { context.getString(R.string.settings) },
+                navigationExtras, items)
 
             suspend fun visitMenuAction(
                 childMenuTag: MenuTag?, selectedValue: Int, childCategory: String
@@ -366,6 +368,11 @@ class SettingsFragmentPresenter(
                     true
                 ) {
                     HaokeHotkeysDialog.show(fragmentView.fragmentActivity)
+                }
+            )
+            sl.add(
+                RunRunnable(context, R.string.haoke_probe_title, R.string.haoke_probe_help, 0, 0, true) {
+                    org.dolphinemu.dolphinemu.dialogs.HaokeInputTest.show(fragmentView.fragmentActivity)
                 }
             )
         }

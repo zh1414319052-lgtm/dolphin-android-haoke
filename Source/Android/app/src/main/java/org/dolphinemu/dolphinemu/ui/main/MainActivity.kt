@@ -476,8 +476,7 @@ class MainActivity : AppCompatActivity(), MainView, OnRefreshListener, ThemeProv
 
     override fun setVersionString(version: String) {
         fullVersionString = version
-        val shortPlate = version.substringBefore("-").ifBlank { version }
-        binding.textConsoleVersion.text = shortPlate
+        binding.textConsoleVersion.text = version
     }
 
     override fun launchSettingsActivity(menuTag: MenuTag?) {

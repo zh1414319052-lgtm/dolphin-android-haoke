@@ -30,6 +30,16 @@ class TaskDialog : DialogFragment() {
 
         val dialog = dialogBuilder.create()
         dialog.setCanceledOnTouchOutside(false)
+        if (requireArguments().getBoolean(KEY_AWAIT_CANCEL)) {
+            isCancelable = false
+            dialog.setOnShowListener {
+                val cancel = dialog.getButton(DialogInterface.BUTTON_NEGATIVE)
+                cancel?.setOnClickListener {
+                    viewModel.cancelled = true
+                    cancel.isEnabled = false
+                }
+            }
+        }
 
         val progressMessage = requireArguments().getInt(KEY_MESSAGE)
         if (progressMessage != 0) dialog.setMessage(resources.getString(progressMessage))
@@ -62,6 +72,7 @@ class TaskDialog : DialogFragment() {
         const val TAG = "TaskDialog"
         const val KEY_TITLE = "title"
         const val KEY_MESSAGE = "message"
+        const val KEY_AWAIT_CANCEL = "await_cancel"
         const val KEY_CANCELLABLE = "cancellable"
     }
 }

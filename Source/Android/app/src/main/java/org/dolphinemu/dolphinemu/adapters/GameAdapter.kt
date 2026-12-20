@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
+import coil.request.Disposable
 import coil.request.ImageRequest
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.activities.EmulationActivity
@@ -64,6 +65,7 @@ class GameAdapter : RecyclerView.Adapter<GameViewHolder>(),
         holder.binding.textGameTitleInner.visibility = View.VISIBLE
         holder.binding.imageGameScreen.setImageDrawable(null)
 
+        holder.cover?.dispose()
         val request = ImageRequest.Builder(context)
             .data(gameFile)
             .target(
@@ -77,7 +79,7 @@ class GameAdapter : RecyclerView.Adapter<GameViewHolder>(),
                 }
             )
             .build()
-        CoilUtils.imageLoader.enqueue(request)
+        holder.cover = CoilUtils.imageLoader.enqueue(request)
 
         val animateIn = AnimationUtils.loadAnimation(context, R.anim.anim_card_game_in)
         animateIn.fillAfter = true
@@ -102,7 +104,14 @@ class GameAdapter : RecyclerView.Adapter<GameViewHolder>(),
             }
     }
 
+    override fun onViewRecycled(holder: GameViewHolder) {
+        holder.cover?.dispose()
+        holder.cover = null
+        super.onViewRecycled(holder)
+    }
+
     class GameViewHolder(var binding: CardGameBinding) : RecyclerView.ViewHolder(binding.root) {
+        var cover: Disposable? = null
         var gameFile: GameFile? = null
 
         init {

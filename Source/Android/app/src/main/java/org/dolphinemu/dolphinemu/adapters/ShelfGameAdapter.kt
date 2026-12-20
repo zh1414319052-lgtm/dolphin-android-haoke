@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import coil.request.Disposable
 import coil.request.ImageRequest
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.databinding.ItemShelfGameBinding
@@ -80,10 +81,14 @@ class ShelfGameAdapter(
         }
 
         holder.binding.textShelfFallbackTitle.text = title
-        holder.binding.textShelfFallbackId.text = game.getGameId()
+        val id = game.getGameId()
+        holder.binding.textShelfFallbackId.text = id
+        holder.binding.textShelfFallbackId.visibility =
+            if (id.isBlank() || id.startsWith("ID-")) View.GONE else View.VISIBLE
         holder.binding.shelfCoverFallback.visibility = View.VISIBLE
         holder.binding.imageShelfCover.setImageDrawable(null)
 
+        holder.cover?.dispose()
         val request = ImageRequest.Builder(context)
             .data(game)
             .target(
@@ -97,7 +102,7 @@ class ShelfGameAdapter(
                 }
             )
             .build()
-        CoilUtils.imageLoader.enqueue(request)
+        holder.cover = CoilUtils.imageLoader.enqueue(request)
 
         holder.binding.shelfCaseFrame.setOnClickListener {
             val adapterPos = holder.bindingAdapterPosition
@@ -111,6 +116,14 @@ class ShelfGameAdapter(
         }
     }
 
+    override fun onViewRecycled(holder: ShelfViewHolder) {
+        holder.cover?.dispose()
+        holder.cover = null
+        super.onViewRecycled(holder)
+    }
+
     class ShelfViewHolder(val binding: ItemShelfGameBinding) :
-        RecyclerView.ViewHolder(binding.root)
+        RecyclerView.ViewHolder(binding.root) {
+        var cover: Disposable? = null
+    }
 }

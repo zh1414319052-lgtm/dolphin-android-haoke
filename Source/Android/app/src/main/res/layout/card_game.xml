@@ -16,8 +16,8 @@
 
     <androidx.cardview.widget.CardView
         android:id="@+id/card_game_art"
-        android:layout_width="98dp"
-        android:layout_height="138dp"
+        android:layout_width="@dimen/haoke_cover_width"
+        android:layout_height="@dimen/haoke_cover_height"
         app:cardBackgroundColor="@color/haoke_console_card_top"
         app:cardCornerRadius="10dp"
         app:cardElevation="3dp"
@@ -68,7 +68,7 @@
                     android:maxLines="3"
                     android:padding="8dp"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="11.5sp"
+                    android:textSize="@dimen/haoke_cover_fallback"
                     android:textStyle="bold"
                     android:visibility="gone"
                     tools:text="塞尔达传说：天空之剑" />
@@ -92,7 +92,7 @@
 
     <TextView
         android:id="@+id/text_game_title"
-        android:layout_width="98dp"
+        android:layout_width="@dimen/haoke_cover_width"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:ellipsize="end"
@@ -101,7 +101,7 @@
         android:maxLines="2"
         android:minLines="2"
         android:textColor="@color/haoke_console_ink"
-        android:textSize="12sp"
+        android:textSize="@dimen/haoke_cover_title"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="@+id/card_game_art"
         app:layout_constraintStart_toStartOf="@+id/card_game_art"
@@ -110,14 +110,14 @@
 
     <TextView
         android:id="@+id/text_game_caption"
-        android:layout_width="98dp"
+        android:layout_width="@dimen/haoke_cover_width"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:gravity="center_horizontal"
         android:maxLines="1"
         android:textColor="@color/haoke_console_muted"
-        android:textSize="10.5sp"
+        android:textSize="@dimen/haoke_cover_caption"
         app:layout_constraintEnd_toEndOf="@+id/card_game_art"
         app:layout_constraintStart_toStartOf="@+id/card_game_art"
         app:layout_constraintTop_toBottomOf="@+id/text_game_title"

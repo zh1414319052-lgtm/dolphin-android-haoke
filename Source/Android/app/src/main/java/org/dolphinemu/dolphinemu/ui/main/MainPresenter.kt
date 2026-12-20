@@ -33,7 +33,8 @@ import org.dolphinemu.dolphinemu.utils.FileBrowserHelper
 import org.dolphinemu.dolphinemu.utils.PermissionsHandler
 import org.dolphinemu.dolphinemu.utils.ThreadUtil
 import org.dolphinemu.dolphinemu.utils.WiiUtils
-import java.util.Arrays
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryScan
+import com.google.android.material.snackbar.Snackbar
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
 
@@ -124,6 +125,9 @@ class MainPresenter(private val mainView: MainView, private val activity: Fragme
             Observer<Boolean> { _: Boolean? -> mainView.setRefreshing(GameFileCacheManager.isLoadingOrRescanning()) }
         GameFileCacheManager.isLoading().observe(activity, refreshObserver)
         GameFileCacheManager.isRescanning().observe(activity, refreshObserver)
+        GameFileCacheManager.scanIssue.observe(activity) { issue ->
+            if (issue != null && !activity.isFinishing) showFolderHelp(issue)
+        }
     }
 
     fun launchFileListActivity() {
@@ -210,12 +214,12 @@ class MainPresenter(private val mainView: MainView, private val activity: Fragme
     }
 
     fun onResume() {
-        if (dirToAdd != null) {
-            GameFileCache.addGameFolder(dirToAdd!!)
-            dirToAdd = null
-        }
-
-        if (shouldRescanLibrary) {
+        val selected = dirToAdd
+        dirToAdd = null
+        if (selected != null) {
+            GameFileCache.addGameFolder(selected)
+            GameFileCacheManager.requestScan(queueIfBusy = true)
+        } else if (shouldRescanLibrary) {
             GameFileCacheManager.startRescan()
         }
 
@@ -233,31 +237,37 @@ class MainPresenter(private val mainView: MainView, private val activity: Fragme
      * Called when a selection is made using the Storage Access Framework folder picker.
      */
     fun onDirectorySelected(result: Intent) {
-        var uri = result.data!!
-
-        val recursive = BooleanSetting.MAIN_RECURSIVE_ISO_PATHS.boolean
-        val childNames = ContentHandler.getChildNames(uri, recursive)
-        if (Arrays.stream(childNames).noneMatch {
-                FileBrowserHelper.isSupportedExtension(it, FileBrowserHelper.GAME_EXTENSIONS)
-            }) {
-            MaterialAlertDialogBuilder(activity).setMessage(
-                activity.getString(
-                    R.string.wrong_file_extension_in_directory,
-                    FileBrowserHelper.setToSortedDelimitedString(FileBrowserHelper.GAME_EXTENSIONS)
-                )
-            ).setPositiveButton(android.R.string.ok, null).show()
+        val uri = result.data ?: return
+        try {
+            // Persist the grant for the original tree URI, before any provider traversal.
+            val read = result.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (read == 0) throw SecurityException()
+            activity.contentResolver.takePersistableUriPermission(uri, read)
+            dirToAdd = uri.toString()
+        } catch (_: Exception) {
+            skipRescanningLibrary()
+            showFolderHelp(HaokeLibraryScan.Problem.PERMISSION)
         }
+    }
 
-        val contentResolver = activity.contentResolver
-        val canonicalizedUri = contentResolver.canonicalize(uri)
-        if (canonicalizedUri != null) {
-            uri = canonicalizedUri
+    private fun showFolderHelp(problem: HaokeLibraryScan.Problem) {
+        val message = when (problem) {
+            HaokeLibraryScan.Problem.PERMISSION -> R.string.haoke_scan_permission
+            HaokeLibraryScan.Problem.UNAVAILABLE -> R.string.haoke_scan_unavailable
+            HaokeLibraryScan.Problem.PACKED -> R.string.haoke_scan_packed
+            HaokeLibraryScan.Problem.UNSUPPORTED -> R.string.haoke_scan_unsupported
+            HaokeLibraryScan.Problem.SUBFOLDERS -> R.string.haoke_scan_subfolders
+            HaokeLibraryScan.Problem.EMPTY -> R.string.haoke_scan_empty
         }
-
-        val takeFlags = result.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        activity.contentResolver.takePersistableUriPermission(uri, takeFlags)
-
-        dirToAdd = uri.toString()
+        val bar = Snackbar.make(activity.findViewById<android.view.View>(android.R.id.content),
+            message, Snackbar.LENGTH_LONG)
+        bar.setTextMaxLines(4)
+        if (problem == HaokeLibraryScan.Problem.UNAVAILABLE) {
+            bar.setAction(R.string.haoke_scan_retry) { GameFileCacheManager.requestScan(true) }
+        } else {
+            bar.setAction(R.string.haoke_scan_choose) { launchFileListActivity() }
+        }
+        bar.show()
     }
 
     fun installWAD(path: String?) {

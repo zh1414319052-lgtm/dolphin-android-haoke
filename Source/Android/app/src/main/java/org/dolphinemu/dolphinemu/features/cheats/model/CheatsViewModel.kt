@@ -2,6 +2,8 @@
 
 package org.dolphinemu.dolphinemu.features.cheats.model
 
+import org.dolphinemu.dolphinemu.features.cheats.ui.CheatItem
+import org.dolphinemu.dolphinemu.R
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -12,7 +14,43 @@ import kotlin.collections.ArrayList
 class CheatsViewModel : ViewModel() {
     private var loaded = false
 
-    private var selectedCheatPosition = -1
+    // Both the adapter and its notifications use one ordering. Never cache
+    // adapter offsets across inserts or rely on Gecko's content-based equals().
+    var rows: List<CheatItem> = emptyList()
+        private set
+
+    private fun rebuildRows() {
+        rows = buildList {
+            add(CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_graphics_mod))
+            graphicsMods.forEach { add(CheatItem(it)) }
+            add(CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_patch))
+            patchCheats.forEach { add(CheatItem(it)) }
+            add(CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_add_patch))
+            add(CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_ar))
+            aRCheats.forEach { add(CheatItem(it)) }
+            add(CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_add_ar))
+            add(CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_gecko))
+            geckoCheats.forEach { add(CheatItem(it)) }
+            add(CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_add_gecko))
+            add(CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_download_gecko))
+        }
+    }
+
+    private fun selectedPosition(): Int {
+        val selected = selectedCheat.value ?: return -1
+        return rows.indexOfFirst { it.cheat === selected }
+    }
+
+    // Dolphin persists enabled entries by name within a code family.
+    fun isDuplicateName(item: Cheat, name: String, code: String): Boolean {
+        val finalName = (if (code.startsWith('$')) code.substringBefore('\n').drop(1) else name).trim()
+        return rows.any {
+            val other = it.cheat
+            other != null && other !== item && other.javaClass == item.javaClass &&
+                other.getName().trim() == finalName
+        }
+    }
+
     private val _selectedCheat = MutableLiveData<Cheat?>(null)
     val selectedCheat: LiveData<Cheat?> get() = _selectedCheat
     private val _isAdding = MutableLiveData(false)
@@ -66,6 +104,7 @@ class CheatsViewModel : ViewModel() {
             cheat.setChangedCallback { geckoCheatsNeedSaving = true }
         }
 
+        rebuildRows()
         loaded = true
     }
 
@@ -91,16 +130,14 @@ class CheatsViewModel : ViewModel() {
         }
     }
 
-    fun setSelectedCheat(cheat: Cheat?, position: Int) {
+    fun setSelectedCheat(cheat: Cheat?) {
         if (isEditing.value!!) setIsEditing(false)
 
         _selectedCheat.value = cheat
-        selectedCheatPosition = position
     }
 
-    fun startAddingCheat(cheat: Cheat?, position: Int) {
+    fun startAddingCheat(cheat: Cheat) {
         _selectedCheat.value = cheat
-        selectedCheatPosition = position
 
         _isAdding.value = true
         _isEditing.value = true
@@ -120,7 +157,7 @@ class CheatsViewModel : ViewModel() {
             }
             is ARCheat -> {
                 aRCheats.add(cheat)
-                cheat.setChangedCallback(Runnable { patchCheatsNeedSaving = true })
+                cheat.setChangedCallback(Runnable { aRCheatsNeedSaving = true })
                 aRCheatsNeedSaving = true
             }
             is GeckoCheat -> {
@@ -138,12 +175,13 @@ class CheatsViewModel : ViewModel() {
         _isEditing.value = isEditing
         if (isAdding.value!! && !isEditing) {
             _isAdding.value = false
-            setSelectedCheat(null, -1)
+            setSelectedCheat(null)
         }
     }
 
     private fun notifyCheatAdded() {
-        _cheatAddedEvent.value = selectedCheatPosition
+        rebuildRows()
+        _cheatAddedEvent.value = selectedPosition().takeIf { it >= 0 }
         _cheatAddedEvent.value = null
     }
 
@@ -151,7 +189,7 @@ class CheatsViewModel : ViewModel() {
      * Notifies that an edit has been made to the contents of the currently selected cheat.
      */
     fun notifySelectedCheatChanged() {
-        notifyCheatChanged(selectedCheatPosition)
+        selectedPosition().takeIf { it >= 0 }?.let(::notifyCheatChanged)
     }
 
     /**
@@ -163,15 +201,17 @@ class CheatsViewModel : ViewModel() {
     }
 
     fun deleteSelectedCheat() {
-        val cheat = selectedCheat.value
-        val position = selectedCheatPosition
-
-        setSelectedCheat(null, -1)
-
-        if (patchCheats.remove(cheat)) patchCheatsNeedSaving = true
-        if (aRCheats.remove(cheat)) aRCheatsNeedSaving = true
-        if (geckoCheats.remove(cheat)) geckoCheatsNeedSaving = true
-
+        val cheat = selectedCheat.value ?: return
+        val position = selectedPosition()
+        if (position < 0 || !cheat.getUserDefined()) return
+        when (cheat) {
+            is PatchCheat -> patchCheatsNeedSaving = patchCheats.removeAll { it === cheat } || patchCheatsNeedSaving
+            is ARCheat -> aRCheatsNeedSaving = aRCheats.removeAll { it === cheat } || aRCheatsNeedSaving
+            is GeckoCheat -> geckoCheatsNeedSaving = geckoCheats.removeAll { it === cheat } || geckoCheatsNeedSaving
+            else -> return
+        }
+        rebuildRows()
+        setSelectedCheat(null)
         notifyCheatDeleted(position)
     }
 
@@ -184,16 +224,19 @@ class CheatsViewModel : ViewModel() {
     }
 
     fun addDownloadedGeckoCodes(cheats: Array<GeckoCheat>): Int {
+        val names = geckoCheats.map { it.getName().trim() }.toMutableSet()
         var cheatsAdded = 0
 
         for (cheat in cheats) {
-            if (!geckoCheats.contains(cheat)) {
+            if (!geckoCheats.contains(cheat) && names.add(cheat.getName().trim())) {
+                cheat.setChangedCallback { geckoCheatsNeedSaving = true }
                 geckoCheats.add(cheat)
                 cheatsAdded++
             }
         }
 
         if (cheatsAdded != 0) {
+            rebuildRows()
             geckoCheatsNeedSaving = true
             _geckoCheatsDownloadedEvent.value = cheatsAdded
             _geckoCheatsDownloadedEvent.value = null
@@ -204,29 +247,35 @@ class CheatsViewModel : ViewModel() {
 
     fun addImportedCheats(newArCheats: List<ARCheat>, newGeckoCheats: List<GeckoCheat>): Int {
         var added = 0
-        val existingArKeys = aRCheats.map { "${it.getName().trim()}|${it.getCode().trim()}" }.toMutableSet()
-        for (ar in newArCheats) {
-            val key = "${ar.getName().trim()}|${ar.getCode().trim()}"
-            if (existingArKeys.add(key)) {
-                ar.setChangedCallback { aRCheatsNeedSaving = true }
-                aRCheats.add(ar)
-                aRCheatsNeedSaving = true
+        fun <T : Cheat> merge(target: MutableList<T>, incoming: List<T>, dirty: () -> Unit) {
+            val names = target.map { it.getName().trim() }.toMutableSet()
+            val seen = target.map { it.getName().trim() to it.getCode().trim() }.toMutableSet()
+            for (item in incoming) {
+                val base = item.getName().trim()
+                val code = item.getCode().trim()
+                var name = base
+                var suffix = 2
+                while (name in names && (name to code) !in seen) name = "$base (${suffix++})"
+                if ((name to code) in seen) continue
+                if (name != base) {
+                    val enabled = item.getEnabled()
+                    if (item.setCheat(name, item.getCreator(), item.getNotes(), item.getCode())
+                        != Cheat.TRY_SET_SUCCESS) continue
+                    item.setEnabled(enabled)
+                }
+                names.add(name)
+                seen.add(name to code)
+                item.setChangedCallback { dirty() }
+                target.add(item)
+                dirty()
                 added++
             }
         }
-
-        val existingGeckoKeys = geckoCheats.map { "${it.getName().trim()}|${it.getCode().trim()}" }.toMutableSet()
-        for (gecko in newGeckoCheats) {
-            val key = "${gecko.getName().trim()}|${gecko.getCode().trim()}"
-            if (existingGeckoKeys.add(key)) {
-                gecko.setChangedCallback { geckoCheatsNeedSaving = true }
-                geckoCheats.add(gecko)
-                geckoCheatsNeedSaving = true
-                added++
-            }
-        }
+        merge(aRCheats, newArCheats) { aRCheatsNeedSaving = true }
+        merge(geckoCheats, newGeckoCheats) { geckoCheatsNeedSaving = true }
 
         if (added > 0) {
+            rebuildRows()
             _cheatsBatchUpdatedEvent.value = true
             _cheatsBatchUpdatedEvent.value = false
         }

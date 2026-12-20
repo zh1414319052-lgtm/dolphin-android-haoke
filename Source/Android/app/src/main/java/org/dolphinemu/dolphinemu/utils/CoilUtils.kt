@@ -2,13 +2,10 @@
 
 package org.dolphinemu.dolphinemu.utils
 
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.view.View
 import android.widget.ImageView
 import coil.ImageLoader
-import coil.decode.DataSource
-import coil.executeBlocking
 import coil.fetch.DrawableResult
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
@@ -17,6 +14,7 @@ import coil.key.Keyer
 import coil.memory.MemoryCache
 import coil.request.ImageRequest
 import coil.request.Options
+import coil.request.SuccessResult
 import org.dolphinemu.dolphinemu.DolphinApplication
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.adapters.GameAdapter.GameViewHolder
@@ -31,28 +29,28 @@ class GameCoverFetcher(
 ) : Fetcher {
     override suspend fun fetch(): FetchResult {
         val customCoverUri = CoilUtils.findCustomCover(game)
-        val builder = ImageRequest.Builder(DolphinApplication.getAppContext())
-        var dataSource = DataSource.DISK
-        val drawable: Drawable? = if (customCoverUri != null) {
-            val request = builder.data(customCoverUri).error(R.drawable.no_banner).build()
-            DolphinApplication.getAppContext().imageLoader.executeBlocking(request).drawable
-        } else if (BooleanSetting.MAIN_USE_GAME_COVERS.boolean) {
-            val request = builder.data(
+        val app = DolphinApplication.getAppContext()
+        val source: Any = when {
+            customCoverUri != null -> customCoverUri
+            BooleanSetting.MAIN_USE_GAME_COVERS.boolean &&
+                game.getGameTdbId().matches(GAME_ID) ->
                 CoverHelper.buildGameTDBUrl(game, CoverHelper.getRegion(game))
-            ).error(R.drawable.no_banner).build()
-            dataSource = DataSource.NETWORK
-            DolphinApplication.getAppContext().imageLoader.executeBlocking(request).drawable
-        } else {
-            null
+            else -> throw FileNotFoundException("No cover for this entry")
         }
-
+        // An error drawable is not a cover. Let each caller render its own title/badge.
+        // The nested load must also be cancellable when a holder is rebound or recycled.
+        val request = ImageRequest.Builder(app).data(source).size(640, 896).build()
+        val image = app.imageLoader.execute(request) as? SuccessResult
+            ?: throw FileNotFoundException("Cover unavailable")
         return DrawableResult(
-            // In the case where the drawable is null, intentionally throw an NPE. This tells Coil
-            // to load the error drawable.
-            drawable = drawable!!,
-            isSampled = false,
-            dataSource = dataSource
+            drawable = image.drawable,
+            isSampled = image.isSampled,
+            dataSource = image.dataSource
         )
+    }
+
+    private companion object {
+        val GAME_ID = Regex("[A-Za-z0-9]{4,6}")
     }
 
     class Factory : Fetcher.Factory<GameFile> {
@@ -64,7 +62,8 @@ class GameCoverFetcher(
 class GameCoverKeyer : Keyer<GameFile> {
     override fun key(data: GameFile, options: Options): String {
         val stamp = CoilUtils.getHaokeCustomCoverStamp(data)
-        return "${data.getGameId()}|${data.getPath()}|$stamp"
+        val online = BooleanSetting.MAIN_USE_GAME_COVERS.boolean
+        return "$online|${data.getGameId()}|${data.getPath()}|$stamp"
     }
 }
 
@@ -76,7 +75,7 @@ object CoilUtils {
         }
         .memoryCache {
             MemoryCache.Builder(DolphinApplication.getAppContext())
-                .maxSizePercent(0.9)
+                .maxSizePercent(0.20)
                 .build()
         }
         .build()

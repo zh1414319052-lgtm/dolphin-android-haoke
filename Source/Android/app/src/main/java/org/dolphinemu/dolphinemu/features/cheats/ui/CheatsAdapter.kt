@@ -17,7 +17,17 @@ class CheatsAdapter(
     private val activity: CheatsActivity,
     private val viewModel: CheatsViewModel
 ) : RecyclerView.Adapter<CheatItemViewHolder>() {
+    private val rowIds = java.util.IdentityHashMap<org.dolphinemu.dolphinemu.features.cheats.model.Cheat, Long>()
+    private var nextRowId = 1L
+
+    override fun getItemId(position: Int): Long {
+        val row = viewModel.rows[position]
+        val item = row.cheat ?: return -2L - row.string
+        return rowIds.getOrPut(item) { nextRowId++ }
+    }
+
     init {
+        setHasStableIds(true)
         viewModel.cheatAddedEvent.observe(activity) { position: Int? ->
             position?.let { notifyItemInserted(it) }
         }
@@ -27,7 +37,11 @@ class CheatsAdapter(
         }
 
         viewModel.cheatDeletedEvent.observe(activity) { position: Int? ->
-            position?.let { notifyItemRemoved(it) }
+            position?.let {
+                val live = viewModel.rows.mapNotNull { row -> row.cheat }
+                rowIds.keys.removeAll { key -> live.none { item -> item === key } }
+                notifyItemRemoved(it)
+            }
         }
 
         viewModel.geckoCheatsDownloadedEvent.observe(activity) { cheatsAdded: Int? ->
@@ -71,10 +85,7 @@ class CheatsAdapter(
         holder.bind(activity, getItemAt(position), position)
     }
 
-    override fun getItemCount(): Int {
-        return viewModel.graphicsMods.size + viewModel.patchCheats.size + viewModel.aRCheats.size +
-                viewModel.geckoCheats.size + 8
-    }
+    override fun getItemCount(): Int = viewModel.rows.size
 
     override fun getItemViewType(position: Int): Int {
         return getItemAt(position).type
@@ -88,57 +99,5 @@ class CheatsAdapter(
         }
     }
 
-    private fun getItemAt(position: Int): CheatItem {
-        // Graphics mods
-        var itemPosition = position
-        if (itemPosition == 0) return CheatItem(
-            CheatItem.TYPE_HEADER,
-            R.string.cheats_header_graphics_mod
-        )
-        itemPosition -= 1
-
-        val graphicsMods = viewModel.graphicsMods
-        if (itemPosition < graphicsMods.size) return CheatItem(graphicsMods[itemPosition])
-        itemPosition -= graphicsMods.size
-
-        // Patches
-        if (itemPosition == 0) return CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_patch)
-        itemPosition -= 1
-
-        val patchCheats = viewModel.patchCheats
-        if (itemPosition < patchCheats.size) return CheatItem(patchCheats[itemPosition])
-        itemPosition -= patchCheats.size
-
-        if (itemPosition == 0) return CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_add_patch)
-        itemPosition -= 1
-
-        // AR codes
-        if (itemPosition == 0) return CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_ar)
-        itemPosition -= 1
-
-        val arCheats = viewModel.aRCheats
-        if (itemPosition < arCheats.size) return CheatItem(arCheats[itemPosition])
-        itemPosition -= arCheats.size
-
-        if (itemPosition == 0) return CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_add_ar)
-        itemPosition -= 1
-
-        // Gecko codes
-        if (itemPosition == 0) return CheatItem(CheatItem.TYPE_HEADER, R.string.cheats_header_gecko)
-        itemPosition -= 1
-
-        val geckoCheats = viewModel.geckoCheats
-        if (itemPosition < geckoCheats.size) return CheatItem(geckoCheats[itemPosition])
-        itemPosition -= geckoCheats.size
-
-        if (itemPosition == 0) return CheatItem(CheatItem.TYPE_ACTION, R.string.cheats_add_gecko)
-        itemPosition -= 1
-
-        if (itemPosition == 0) return CheatItem(
-            CheatItem.TYPE_ACTION,
-            R.string.cheats_download_gecko
-        )
-
-        throw IndexOutOfBoundsException()
-    }
+    private fun getItemAt(position: Int) = viewModel.rows[position]
 }

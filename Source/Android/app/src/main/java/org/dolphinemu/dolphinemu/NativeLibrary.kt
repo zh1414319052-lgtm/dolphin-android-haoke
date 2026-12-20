@@ -248,6 +248,12 @@ object NativeLibrary {
     @JvmStatic
     external fun SaveState(slot: Int)
 
+    @JvmStatic
+    external fun WaitForPendingSaves()
+
+    @JvmStatic
+    external fun IsNetPlayRunning(): Boolean
+
     /**
      * Saves a game state to the specified path.
      *

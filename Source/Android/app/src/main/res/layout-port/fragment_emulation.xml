@@ -43,7 +43,7 @@
     <TextView
         android:id="@+id/haoke_perf_hud_pill"
         android:layout_width="wrap_content"
-        android:layout_height="28dp"
+        android:layout_height="@dimen/haoke_hud_height"
         android:layout_gravity="top|center_horizontal"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_console_hud_pill"
@@ -53,7 +53,7 @@
         android:includeFontPadding="false"
         android:paddingHorizontal="10dp"
         android:textColor="#FFFFFFFF"
-        android:textSize="11.5sp"
+        android:textSize="@dimen/haoke_floating_text"
         android:textStyle="bold"
         android:visibility="gone"
         tools:text="1x · 36.2°C" />
@@ -62,7 +62,7 @@
     <LinearLayout
         android:id="@+id/haoke_quick_save_button"
         android:layout_width="wrap_content"
-        android:layout_height="32dp"
+        android:layout_height="@dimen/haoke_quick_size"
         android:layout_gravity="top|start"
         android:background="@drawable/bg_console_quick_save"
         android:clickable="true"
@@ -75,8 +75,8 @@
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="@dimen/haoke_quick_icon"
+            android:layout_height="@dimen/haoke_quick_icon"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_console_quick_save"
             app:tint="#FF7CE8FF" />
@@ -89,7 +89,7 @@
             android:includeFontPadding="false"
             android:text="@string/haoke_overlay_quick_save_short"
             android:textColor="#FFFFFFFF"
-            android:textSize="11.5sp"
+            android:textSize="@dimen/haoke_floating_text"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -97,7 +97,7 @@
     <LinearLayout
         android:id="@+id/haoke_quick_load_button"
         android:layout_width="wrap_content"
-        android:layout_height="32dp"
+        android:layout_height="@dimen/haoke_quick_size"
         android:layout_gravity="top|start"
         android:background="@drawable/bg_console_quick_load"
         android:clickable="true"
@@ -110,8 +110,8 @@
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="@dimen/haoke_quick_icon"
+            android:layout_height="@dimen/haoke_quick_icon"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_console_quick_load"
             app:tint="#FFC2BDFF" />
@@ -124,7 +124,7 @@
             android:includeFontPadding="false"
             android:text="@string/haoke_overlay_quick_load_short"
             android:textColor="#FFFFFFFF"
-            android:textSize="11.5sp"
+            android:textSize="@dimen/haoke_floating_text"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -132,7 +132,7 @@
     <LinearLayout
         android:id="@+id/haoke_quick_speed_button"
         android:layout_width="wrap_content"
-        android:layout_height="32dp"
+        android:layout_height="@dimen/haoke_quick_size"
         android:layout_gravity="top|start"
         android:background="@drawable/bg_console_quick_speed"
         android:clickable="true"
@@ -146,8 +146,8 @@
 
         <ImageView
             android:id="@+id/haoke_quick_speed_icon"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="@dimen/haoke_quick_icon"
+            android:layout_height="@dimen/haoke_quick_icon"
             android:importantForAccessibility="no"
             app:srcCompat="@drawable/ic_console_fast_forward"
             app:tint="#FFFFD080" />
@@ -160,15 +160,15 @@
             android:includeFontPadding="false"
             android:text="@string/haoke_overlay_quick_speed_short"
             android:textColor="#FFFFFFFF"
-            android:textSize="11.5sp"
+            android:textSize="@dimen/haoke_floating_text"
             android:textStyle="bold" />
     </LinearLayout>
 
     <!-- 浩科5/6：竖屏模式 Wii 摇晃悬浮快捷键 -->
     <ImageButton
         android:id="@+id/haoke_wii_shake_button"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/haoke_shake_size"
+        android:layout_height="@dimen/haoke_shake_size"
         android:layout_gravity="top|start"
         android:background="@drawable/bg_console_shake_fab"
         android:contentDescription="@string/haoke_wii_shake_button"

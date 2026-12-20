@@ -38,6 +38,7 @@ import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.FloatSetting
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting
 import org.dolphinemu.dolphinemu.features.settings.model.Settings
+import org.dolphinemu.dolphinemu.overlay.HaokeMotionPad
 import org.dolphinemu.dolphinemu.overlay.InputOverlay
 import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
 import org.dolphinemu.dolphinemu.utils.HaokeFonts
@@ -52,6 +53,16 @@ import kotlin.math.abs
 
 class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     private var inputOverlay: InputOverlay? = null
+    private var motionPad: HaokeMotionPad? = null
+
+    fun chooseMotionKeys() {
+        motionPad?.choose()
+    }
+
+    fun cancelOverlayTouches() {
+        inputOverlay?.cancelTouches()
+        motionPad?.cancel()
+    }
 
     private var gamePaths: Array<String>? = null
     private var riivolution = false
@@ -114,6 +125,11 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         surfaceView.holder.addCallback(this)
 
         inputOverlay = binding.surfaceInputOverlay
+        if (inputOverlay != null) {
+            motionPad = HaokeMotionPad(binding.layoutEmulation, emulationActivity!!.motionInputs) {
+                inputOverlay?.recenterPointer()
+            }
+        }
 
         val doneButton = binding.doneControlConfig
         doneButton?.setOnClickListener { stopConfiguringControls() }
@@ -147,7 +163,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
                     btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
-                emulationActivity?.performQuickSave(fromShortcut = true)
+                emulationActivity?.performQuickSave(fromShortcut = true, held = true)
             }
         }
         binding.haokeQuickLoadButton?.let { btn ->
@@ -159,7 +175,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 if (HaokeLibraryStore.isTouchHapticEnabled(btn.context)) {
                     btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
-                emulationActivity?.performQuickLoad(fromShortcut = true)
+                emulationActivity?.performQuickLoad(fromShortcut = true, held = true)
             }
         }
         binding.haokeQuickSpeedButton?.let { btn ->
@@ -199,6 +215,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             cutoutInsetRight = cut.right
             cutoutInsetBottom = cut.bottom
             applyAllFloatingWidgetPositions()
+            motionPad?.place()
             windowInsets
         }
         binding.layoutEmulation.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -220,23 +237,32 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
 
         updateHaokeOverlaysVisibility()
 
-        if (inputOverlay != null) {
-            view.post {
-                val overlayX = inputOverlay!!.left
-                val overlayY = inputOverlay!!.top
-                inputOverlay?.setSurfacePosition(
-                    Rect(
-                        surfaceView.left - overlayX,
-                        surfaceView.top - overlayY,
-                        surfaceView.right - overlayX,
-                        surfaceView.bottom - overlayY
-                    )
+        inputOverlay?.let { overlay ->
+            fun syncSurface(resized: Boolean) {
+                // Ignore old views after rotation or moving between a full screen and a split.
+                if (_binding?.root !== view || inputOverlay !== overlay || !view.isAttachedToWindow)
+                    return
+                if (resized && NativeLibrary.IsGameMetadataValid() && NativeLibrary.IsRunning())
+                    overlay.updateWindowSize()
+                overlay.setSurfacePosition(
+                    Rect(surfaceView.left - overlay.left, surfaceView.top - overlay.top,
+                        surfaceView.right - overlay.left, surfaceView.bottom - overlay.top)
                 )
+            }
+            view.post { syncSurface(false) }
+            overlay.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+                if (r > l && b > t && (r - l != or - ol || b - t != ob - ot)) {
+                    syncSurface(true)
+                }
             }
         }
     }
 
     override fun onDestroyView() {
+        motionPad?.destroy()
+        motionPad = null
+        inputOverlay?.onDestroy()
+        inputOverlay = null
         hudHandler.removeCallbacks(hudUpdater)
         perfHudDragHintToast?.cancel()
         perfHudDragHintToast = null
@@ -255,12 +281,13 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             hudHandler.post(hudUpdater)
         }
 
-        AfterDirectoryInitializationRunner().runWithLifecycle(this) {
-            run(emulationActivity!!.isActivityRecreated)
+        AfterDirectoryInitializationRunner().runWithLifecycle(viewLifecycleOwner) {
+            emulationActivity?.let { run(it.isActivityRecreated) }
         }
     }
 
     override fun onPause() {
+        cancelOverlayTouches()
         hudHandler.removeCallbacks(hudUpdater)
         if (NativeLibrary.IsRunningAndUnpaused() && !NativeLibrary.IsShowingAlertMessage()) {
             Log.debug("[EmulationFragment] Pausing emulation.")
@@ -291,6 +318,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     fun initInputPointer() = inputOverlay?.initTouchPointer()
 
     fun refreshInputOverlay() {
+        emulationActivity?.cancelMotion()
+        motionPad?.cancel()
         inputOverlay?.refreshControls()
         updateHaokeOverlaysVisibility()
     }
@@ -328,6 +357,18 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 overlayType == InputOverlay.OVERLAY_WIIMOTE_SIDEWAYS ||
                 overlayType == InputOverlay.OVERLAY_WIIMOTE_NUNCHUK)
         b.haokeWiiShakeButton?.visibility = if (needShake) View.VISIBLE else View.GONE
+        val compatible = overlayType == InputOverlay.OVERLAY_WIIMOTE ||
+            overlayType == InputOverlay.OVERLAY_WIIMOTE_SIDEWAYS ||
+            overlayType == InputOverlay.OVERLAY_WIIMOTE_NUNCHUK
+        motionPad?.update(
+            if (isWii) emulationActivity?.getCurrentGameIdOrFallback().orEmpty() else "",
+            if (isWii) IntSetting.MAIN_OVERLAY_WII_CONTROLLER.int - 4 else -1,
+            compatible && (showTouch || editing),
+            overlayType == InputOverlay.OVERLAY_WIIMOTE_NUNCHUK, editing,
+            currentFloatingScale(FloatingWidget.WII_SHAKE) *
+                (if (resources.configuration.smallestScreenWidthDp >= 600) 1.12f else 1f),
+            IntSetting.MAIN_CONTROL_OPACITY.int / 100f
+        )
 
         applyFloatingWidgetsAppearance(editing)
         applyAllFloatingWidgetPositions()
@@ -466,6 +507,12 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         var startViewY = 0f
         var dragging = false
         var pressDispatched = false
+        val holdToConfirm = widget == FloatingWidget.QUICK_SAVE || widget == FloatingWidget.QUICK_LOAD
+        if (holdToConfirm) {
+            target.contentDescription = target.context.getString(if (widget == FloatingWidget.QUICK_SAVE)
+                R.string.haoke_state_hold_cd_save else R.string.haoke_state_hold_cd_load)
+        }
+        var moved = false
 
         target.setOnTouchListener { v, event ->
             val canDrag = alwaysDraggable || isConfiguringControls
@@ -476,6 +523,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                     startViewX = v.x
                     startViewY = v.y
                     dragging = false
+                    moved = false
                     if (!isConfiguringControls) {
                         val baseScale = currentFloatingScale(widget)
                         v.animate().scaleX(baseScale * 0.92f).scaleY(baseScale * 0.92f).setDuration(70L).start()
@@ -488,6 +536,8 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                 }
 
                 MotionEvent.ACTION_MOVE -> {
+                    if (abs(event.rawX - downRawX) > touchSlop || abs(event.rawY - downRawY) > touchSlop)
+                        moved = true
                     if (!canDrag) return@setOnTouchListener true
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
@@ -540,16 +590,20 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                         }
                         dragging = false
                     } else if (!isConfiguringControls) {
-                        v.performClick()
-                        onClick()
+                        if (holdToConfirm && (moved || event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout())) {
+                            if (!moved) Toast.makeText(v.context, R.string.haoke_state_hold, Toast.LENGTH_SHORT).show()
+                        } else if (!moved || onPressChanged != null) {
+                            v.performClick()
+                            onClick()
+                        }
                     }
                     true
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
                     if (pressDispatched) {
+                        emulationActivity?.cancelMotion()
                         pressDispatched = false
-                        onPressChanged?.invoke(false)
                     }
                     applyFloatingWidgetsAppearance(isConfiguringControls)
                     dragging = false
@@ -586,7 +640,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         }
     }
 
-    fun captureSurfaceBitmap(onResult: (Bitmap?) -> Unit) {
+    fun captureSurfaceBitmap(preview: Boolean = false, onResult: (Bitmap?) -> Unit) {
         val b = _binding
         if (b == null) {
             onResult(null)
@@ -599,8 +653,12 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             onResult(null)
             return
         }
+        // PixelCopy scales to the supplied destination. Never allocate a full tablet frame
+        // just to write a tiny save card. Gallery screenshots still use the native size.
+        val (outWidth, outHeight) = if (preview)
+            org.dolphinemu.dolphinemu.utils.HaokeDisplay.previewSize(w, h) else w to h
         val targetBitmap = try {
-            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
         } catch (_: Throwable) {
             onResult(null)
             return
@@ -628,6 +686,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     fun refreshOverlayPointer() = inputOverlay?.refreshOverlayPointer()
 
     fun resetInputOverlay() {
+        motionPad?.resetPositions()
         context?.let { HaokeOverlayLayoutStore.resetOrientation(it, isPortraitOrientation()) }
         inputOverlay?.resetButtonPlacement()
         updateHaokeOverlaysVisibility()
@@ -647,6 +706,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
+        cancelOverlayTouches()
         Log.debug("[EmulationFragment] Surface destroyed.")
         NativeLibrary.SurfaceDestroyed()
         runWhenSurfaceIsValid = true
@@ -658,12 +718,14 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
     }
 
     fun startConfiguringControls() {
+        cancelOverlayTouches()
         binding.doneControlConfig?.visibility = View.VISIBLE
         inputOverlay?.editMode = true
         updateHaokeOverlaysVisibility()
     }
 
     fun stopConfiguringControls() {
+        cancelOverlayTouches()
         binding.doneControlConfig?.visibility = View.GONE
         inputOverlay?.editMode = false
         updateHaokeOverlaysVisibility()
@@ -710,8 +772,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
                         "Cannot start emulation without any game paths"
                     }
                     NativeLibrary.Run(paths, riivolution, temporaryStateFilePath, true)
-                }
-                if (launchSystemMenu) {
+                } else if (launchSystemMenu) {
                     Log.debug("[EmulationFragment] Starting emulation thread for the Wii Menu.")
                     NativeLibrary.RunSystemMenu()
                 } else if (netplaySession?.isLaunching == true) {
@@ -790,7 +851,7 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
         private fun deleteFile(path: String) {
             try {
                 val file = File(path)
-                if (!file.delete()) {
+                if (file.exists() && !file.delete()) {
                     Log.error("[EmulationFragment] Failed to delete ${file.absolutePath}")
                 }
             } catch (ignored: Exception) {

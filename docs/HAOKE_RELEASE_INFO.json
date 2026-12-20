@@ -1,5 +1,4 @@
 {
-  "sourceSkill": "apk-remote-popup",
   "editionType": "haoke_optimized",
   "platform": "Android",
   "chineseName": "海豚模拟器",
@@ -13,11 +12,11 @@
     "PR #14794 (Android: Use TitleDatabase for game list), 4 commits applied; CMakeLists hunk re-applied by hand"
   ],
   "applicationId": "org.dolphinemu.dolphinemu.haoke",
-  "versionName": "2609b-Haoke.7",
-  "versionCode": 4313407,
-  "apkFile": "海豚模拟器_2609b-Haoke.7_Android_正式版.apk",
-  "apkSha256": "fd10ef8224dcf432947cfa2e37d1c673a365a9c09754c685ee704eec5f46502f",
-  "apkBytes": 33638200,
+  "versionName": "2609b-Haoke.8",
+  "versionCode": 4313408,
+  "apkFile": "海豚模拟器_2609b-Haoke.8_Android_正式版.apk",
+  "apkSha256": "0d121a10827e6142632bc2b41bdd9b0348c5e59036e4c3173263fc94b54c0b06",
+  "apkBytes": 45451328,
   "signingCertificateSha256": "00b08cf5d8ee48b38113b0f2a6bf24bee83fb262ec0286a2d0fa8fe3c2e19dcc",
   "signedUpdateClient": {
     "protocol": "Haoke Android v2 (Ed25519)",
@@ -49,6 +48,34 @@
     "Haoke 7: Added toggleable & draggable on-screen Fast-Forward floating button + configurable speed multiplier (1.5x / 2x / 3x / MAX)",
     "Haoke 7: Rebuilt Wii Shake via native InputOverrider -> WiimoteEmu/Nunchuk EmulateShake() 200Hz sinusoidal shake (press-and-hold + 300ms min pulse) + Wii Shake physical hotkey",
     "Haoke 7: Fixed case-insensitive .ISO/.WBFS/.RVZ extension checks, switched single-file open & disc swap to OpenDocument(), added platform tab game counts & auto-switch",
-    "Haoke 7: Enhanced Pegasus Frontend (天马G) launcher compatibility (onNewIntent, SelectedGame/SelectedGames, FLAG_GRANT_READ_URI_PERMISSION & clipData passthrough)"
-  ]
+    "Haoke 7: Enhanced Pegasus Frontend (天马G) launcher compatibility (onNewIntent, SelectedGame/SelectedGames, FLAG_GRANT_READ_URI_PERMISSION & clipData passthrough)",
+    "Haoke 8: Responsive library, orientation-aware controls, two-pane cheat editor and a one-to-three-column savestate panel for tablets, phones and split windows.",
+    "Haoke 8: Press and hold touch save/load, use motion inputs for Wii Remote and Nunchuk, inspect raw controller input and restore previous speed after fast-forward.",
+    "Haoke 8: ZIP import previews, optional data categories, name conflict handling, cancellation, staged writes and recovery on interruption.",
+    "Haoke 8: Manual slots 1–6 use Android .s00–.s05 and Windows .s01–.s06. Quick slot 10 uses .s09 and .s10. Both use .haoke_auto.sav for a separate exit save.",
+    "Haoke 8: Clearer library scan errors, stable cheat activation, duplicate-name checks and links to the corresponding source tag and license."
+  ],
+  "modifiedOn": "2026-12-20",
+  "sourceBranch": "haoke-android",
+  "sourceTag": "2609b-Haoke.8",
+  "sourceRepository": "https://github.com/zh1414319052-lgtm/dolphin-android-haoke",
+  "distribution": "Corresponding source only. No game files, installer binaries or signing keys.",
+  "changesInThisRelease": [
+    "Responsive library, orientation-aware controls, two-pane cheat editor and a one-to-three-column savestate panel for tablets, phones and split windows.",
+    "Press and hold touch save/load, use motion inputs for Wii Remote and Nunchuk, inspect raw controller input and restore previous speed after fast-forward.",
+    "ZIP import previews, optional data categories, name conflict handling, cancellation, staged writes and recovery on interruption.",
+    "Manual slots 1–6 use Android .s00–.s05 and Windows .s01–.s06. Quick slot 10 uses .s09 and .s10. Both use .haoke_auto.sav for a separate exit save.",
+    "Clearer library scan errors, stable cheat activation, duplicate-name checks and links to the corresponding source tag and license."
+  ],
+  "verification": {
+    "jvmPassed": 58,
+    "lintVitalRelease": "passed",
+    "runtime": "MuMu Android 15 x86_64. Upgrade from Haoke.7 with a retained application UID, then the final metadata rebuild in place. Loaded the original homebrew quick state. No physical tablet verification."
+  },
+  "architecture": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "minSdk": 24,
+  "targetSdk": 37
 }

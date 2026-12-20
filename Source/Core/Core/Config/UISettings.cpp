@@ -14,8 +14,8 @@ const Info<bool> MAIN_USE_GAME_COVERS{{System::Main, "General", "UseGameCovers"}
 const Info<bool> MAIN_USE_GAME_COVERS{{System::Main, "General", "UseGameCovers"}, false};
 #endif
 const Info<bool> MAIN_FOCUSED_HOTKEYS{{System::Main, "General", "HotkeysRequireFocus"}, true};
-#ifdef ANDROID
-// Haoke build: scan subdirectories by default on Android so Wii/GC ISO games stored in per-game folders are found automatically.
+#if defined(ANDROID) || defined(_WIN32)
+// Haoke build: scan subdirectories by default on Android & Windows so Wii/GC ISO games stored in per-game folders are found automatically.
 const Info<bool> MAIN_RECURSIVE_ISO_PATHS{{System::Main, "General", "RecursiveISOPaths"}, true};
 #else
 const Info<bool> MAIN_RECURSIVE_ISO_PATHS{{System::Main, "General", "RecursiveISOPaths"}, false};

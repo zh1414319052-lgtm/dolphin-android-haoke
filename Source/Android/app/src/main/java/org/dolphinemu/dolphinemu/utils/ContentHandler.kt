@@ -194,28 +194,53 @@ object ContentHandler {
         return result.toTypedArray()
     }
 
+    // Keep exceptions inside the Java API. JNI entry points above still translate
+    // provider errors to empty arrays, but the game library must distinguish failure.
+    internal fun scanLibrary(root: String, recursive: Boolean): HaokeLibraryScan.Result {
+        val extensions = FileBrowserHelper.GAME_EXTENSIONS
+        if (!isContentUri(root)) {
+            val folder = java.io.File(root)
+            return HaokeLibraryScan.scan(root, folder.canonicalPath, recursive, extensions) { path ->
+                val dir = java.io.File(path)
+                if (!dir.exists()) throw FileNotFoundException()
+                if (!dir.canRead()) throw SecurityException()
+                val files = dir.listFiles() ?: throw java.io.IOException("Unreadable folder")
+                files.map {
+                    val directory = it.isDirectory
+                    HaokeLibraryScan.Entry(it.name, if (directory) it.canonicalPath else it.name, directory)
+                }
+            }
+        }
+        val uri = Uri.parse(root)
+        val rootId = DocumentsContract.getDocumentId(treeToDocument(uri))
+        return HaokeLibraryScan.scan(root, rootId, recursive, extensions) { parentId ->
+            val children = mutableListOf<HaokeLibraryScan.Entry>()
+            forEachChild(uri, parentId) { name, id, directory ->
+                children += HaokeLibraryScan.Entry(name, id, directory)
+            }
+            children
+        }
+    }
+
     private fun forEachChild(
         uri: Uri,
         documentId: String,
         callback: (displayName: String, documentId: String, isDirectory: Boolean) -> Unit
     ) {
-        try {
-            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, documentId)
-            val projection = arrayOf(
-                Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_DOCUMENT_ID
-            )
-            getContentResolver().query(childrenUri, projection, null, null, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    callback(
-                        cursor.getString(0),
-                        cursor.getString(2),
-                        Document.MIME_TYPE_DIR == cursor.getString(1)
-                    )
-                }
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(uri, documentId)
+        val projection = arrayOf(
+            Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_DOCUMENT_ID
+        )
+        val query = getContentResolver().query(childrenUri, projection, null, null, null)
+            ?: throw java.io.IOException("Folder provider did not respond")
+        query.use { cursor ->
+            if (cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING) ||
+                cursor.extras.containsKey(DocumentsContract.EXTRA_ERROR))
+                throw java.io.IOException("Incomplete folder listing")
+            while (cursor.moveToNext()) {
+                callback(cursor.getString(0), cursor.getString(2),
+                    Document.MIME_TYPE_DIR == cursor.getString(1))
             }
-        } catch (_: SecurityException) {
-            Log.error("Tried to get children of $uri without permission")
-        } catch (_: Exception) {
         }
     }
 

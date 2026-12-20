@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<org.dolphinemu.dolphinemu.layout.HaokeStatePanel xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -31,7 +31,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:textColor="@color/haoke_console_ink"
-            android:textSize="16sp"
+            android:textSize="@dimen/haoke_save_title"
             android:textStyle="bold"
             tools:text="即时存档" />
 
@@ -41,20 +41,21 @@
             android:layout_height="wrap_content"
             android:text="@string/haoke_state_wall_hint"
             android:textColor="@color/haoke_console_muted"
-            android:textSize="11sp" />
+            android:textSize="@dimen/haoke_save_hint" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/grid_state_slots"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:overScrollMode="never" />
 
     <!-- 自动存档快速读档条（仅在读取模式且存在自动存档时显示） -->
     <LinearLayout
         android:id="@+id/row_load_autosave"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="@dimen/haoke_auto_row"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_console_region_pill"
         android:clickable="true"
@@ -71,7 +72,7 @@
             android:includeFontPadding="false"
             android:text="@string/haoke_state_load_autosave"
             android:textColor="@color/haoke_console_gc_indigo"
-            android:textSize="13sp"
+            android:textSize="@dimen/haoke_auto_text"
             android:textStyle="bold" />
     </LinearLayout>
-</LinearLayout>
+</org.dolphinemu.dolphinemu.layout.HaokeStatePanel>

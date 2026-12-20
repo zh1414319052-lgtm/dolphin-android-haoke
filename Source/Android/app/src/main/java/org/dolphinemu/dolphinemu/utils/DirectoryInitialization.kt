@@ -75,6 +75,15 @@ object DirectoryInitialization {
             return
         }
 
+        try {
+            HaokeRestoreTransaction.recover(File(userPath))
+        } catch (_: Exception) {
+            ContextCompat.getMainExecutor(context).execute {
+                Toast.makeText(context, R.string.haoke_restore_recover, Toast.LENGTH_LONG).show()
+                exitProcess(1)
+            }
+            return
+        }
         extractSysDirectory(context)
         NativeLibrary.Initialize()
 
@@ -254,7 +263,7 @@ object DirectoryInitialization {
                 val childAsset = assetFolder + File.separator + file
                 val childOutput = File(outputFolder, file)
                 copyAssetFolder(childAsset, childOutput, context)
-                copyAsset(childAsset, childOutput, context)
+                if (!childOutput.isDirectory) copyAsset(childAsset, childOutput, context)
             }
         } catch (e: IOException) {
             Log.error(

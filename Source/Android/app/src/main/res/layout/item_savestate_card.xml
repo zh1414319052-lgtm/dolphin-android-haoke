@@ -13,7 +13,7 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="74dp"
+        android:layout_height="@dimen/haoke_save_thumb"
         android:background="@drawable/bg_console_recessed_field"
         android:padding="2dp">
 
@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
-            android:scaleType="centerCrop"
+            android:scaleType="fitCenter"
             android:visibility="gone" />
 
         <TextView
@@ -32,12 +32,12 @@
             android:layout_gravity="center"
             android:text="@string/haoke_state_slot_empty_label"
             android:textColor="@color/haoke_console_muted"
-            android:textSize="11.5sp" />
+            android:textSize="@dimen/haoke_save_time" />
 
         <TextView
             android:id="@+id/text_slot_number"
             android:layout_width="wrap_content"
-            android:layout_height="20dp"
+            android:layout_height="@dimen/haoke_save_badge"
             android:layout_gravity="top|start"
             android:layout_margin="4dp"
             android:background="@drawable/bg_console_hud_pill"
@@ -45,7 +45,7 @@
             android:includeFontPadding="false"
             android:paddingHorizontal="7dp"
             android:textColor="#FFFFFFFF"
-            android:textSize="10.5sp"
+            android:textSize="@dimen/haoke_save_index"
             android:textStyle="bold"
             tools:text="槽位 1" />
     </FrameLayout>
@@ -57,9 +57,9 @@
         android:layout_marginTop="5dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="@color/haoke_console_ink"
-        android:textSize="11.5sp"
+        android:textSize="@dimen/haoke_save_time"
         android:textStyle="bold"
         tools:text="刚刚保存" />
 </LinearLayout>

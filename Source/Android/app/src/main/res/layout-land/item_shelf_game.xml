@@ -12,8 +12,8 @@
 
     <LinearLayout
         android:id="@+id/shelf_case_frame"
-        android:layout_width="126dp"
-        android:layout_height="168dp"
+        android:layout_width="@dimen/haoke_shelf_case_width"
+        android:layout_height="@dimen/haoke_shelf_case_height"
         android:layout_gravity="center"
         android:background="@drawable/bg_console_disc_case"
         android:clipChildren="true"
@@ -93,7 +93,7 @@
                     android:gravity="center"
                     android:maxLines="3"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="12sp"
+                    android:textSize="@dimen/haoke_shelf_spec"
                     android:textStyle="bold"
                     tools:text="塞尔达传说" />
 
@@ -103,7 +103,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:textColor="#D9FFFFFF"
-                    android:textSize="10sp"
+                    android:textSize="@dimen/haoke_shelf_meta"
                     tools:text="SOUJ01" />
             </LinearLayout>
         </FrameLayout>

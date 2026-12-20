@@ -39,6 +39,16 @@ enum class FloatSetting(
         NativeConfig.setFloat(settings.writeLayer, file, section, key, newValue)
     }
 
+    fun currentRunValue(): Float? =
+        if (NativeConfig.exists(NativeConfig.LAYER_CURRENT, file, section, key))
+            NativeConfig.getFloat(NativeConfig.LAYER_CURRENT, file, section, key, defaultValue)
+        else null
+
+    fun setCurrentRunValue(value: Float?) {
+        if (value == null) NativeConfig.deleteKey(NativeConfig.LAYER_CURRENT, file, section, key)
+        else setFloat(NativeConfig.LAYER_CURRENT, value)
+    }
+
     fun setFloat(layer: Int, newValue: Float) {
         NativeConfig.setFloat(layer, file, section, key, newValue)
     }

@@ -33,13 +33,16 @@ import org.dolphinemu.dolphinemu.utils.ThemeHelper.enableScrollTint
 import org.dolphinemu.dolphinemu.utils.ThemeHelper.setCorrectTheme
 import java.io.File
 import java.io.FileInputStream
+import java.io.InterruptedIOException
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import org.dolphinemu.dolphinemu.dialogs.HaokeRestoreDialog
 import java.io.FileOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.system.exitProcess
 import org.dolphinemu.dolphinemu.utils.AppLanguage
@@ -85,6 +88,7 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
             arguments.putInt(TaskDialog.KEY_TITLE, R.string.export_in_progress)
             arguments.putInt(TaskDialog.KEY_MESSAGE, 0)
             arguments.putBoolean(TaskDialog.KEY_CANCELLABLE, true)
+            arguments.putBoolean(TaskDialog.KEY_AWAIT_CANCEL, true)
 
             val dialog = TaskDialog()
             dialog.arguments = arguments
@@ -103,6 +107,7 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
             arguments.putInt(TaskDialog.KEY_TITLE, R.string.export_in_progress)
             arguments.putInt(TaskDialog.KEY_MESSAGE, 0)
             arguments.putBoolean(TaskDialog.KEY_CANCELLABLE, true)
+            arguments.putBoolean(TaskDialog.KEY_AWAIT_CANCEL, true)
 
             val dialog = TaskDialog()
             dialog.arguments = arguments
@@ -114,25 +119,21 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.haoke_compact_backup_import_confirm_title)
-                .setMessage(R.string.haoke_compact_backup_import_confirm_msg)
-                .setPositiveButton(R.string.yes) { _, _ ->
-                    taskViewModel.clear()
-                    taskViewModel.task = { importCompactUserData(uri) }
-
-                    val arguments = Bundle()
-                    arguments.putInt(TaskDialog.KEY_TITLE, R.string.import_in_progress)
-                    arguments.putInt(TaskDialog.KEY_MESSAGE, 0)
-                    arguments.putBoolean(TaskDialog.KEY_CANCELLABLE, false)
-
-                    val dialog = TaskDialog()
-                    dialog.arguments = arguments
-                    dialog.show(supportFragmentManager, TaskDialog.TAG)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            HaokeRestoreDialog().apply {
+                arguments = Bundle().apply { putString("source", uri.toString()) }
+            }.show(supportFragmentManager, "haoke_restore_review")
         }
+    }
+
+    fun startCompactRestore(file: File, options: HaokeBackupHelper.Options) {
+        taskViewModel.clear()
+        taskViewModel.task = { importCompactUserData(file, options) }
+        val args = Bundle().apply {
+            putInt(TaskDialog.KEY_TITLE, R.string.import_in_progress)
+            putBoolean(TaskDialog.KEY_CANCELLABLE, true)
+            putBoolean(TaskDialog.KEY_AWAIT_CANCEL, true)
+        }
+        TaskDialog().apply { arguments = args }.show(supportFragmentManager, TaskDialog.TAG)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -297,170 +298,116 @@ class UserDataActivity : AppCompatActivity(), ThemeProvider {
     }
 
     fun importUserData(source: Uri): Int {
-        try {
-            if (!isDolphinUserDataBackup(source)) {
-                return R.string.user_data_import_invalid_file
-            }
-
-            taskViewModel.onResultDismiss = {
-                // Restart the app to apply the imported user data.
-                exitProcess(0)
-            }
-
-            contentResolver.openInputStream(source).use { `is` ->
-                ZipInputStream(`is`).use { zis ->
-                    val userDirectory = File(DirectoryInitialization.getUserDirectory())
-                    val userDirectoryCanonicalized = userDirectory.canonicalPath + '/'
-
-                    deleteChildrenRecursively(userDirectory)
-
-                    DirectoryInitialization.getGameListCache().delete()
-
-                    var ze: ZipEntry? = zis.nextEntry
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    while (ze != null) {
-                        val destFile = File(userDirectory, ze.name)
-                        val destDirectory = if (ze.isDirectory) destFile else destFile.parentFile
-
-                        if (!destFile.canonicalPath.startsWith(userDirectoryCanonicalized)) {
-                            Log.error("Zip file attempted path traversal! " + ze.name)
-                            return R.string.user_data_import_failure
-                        }
-
-                        if (!destDirectory.isDirectory && !destDirectory.mkdirs()) {
-                            throw IOException("Failed to create directory $destDirectory")
-                        }
-
-                        if (!ze.isDirectory) {
-                            FileOutputStream(destFile).use { fos ->
-                                var count: Int
-                                while (zis.read(buffer).also { count = it } != -1) {
-                                    fos.write(buffer, 0, count)
-                                }
-                            }
-
-                            val time = ze.time
-                            if (time > 0) {
-                                destFile.setLastModified(time)
-                            }
-                        }
-                        ze = zis.nextEntry
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            e.printStackTrace()
-            return R.string.user_data_import_failure
-        } catch (e: NullPointerException) {
-            e.printStackTrace()
-            return R.string.user_data_import_failure
-        }
-        return R.string.user_data_import_success
-    }
-
-    @Throws(IOException::class)
-    private fun isDolphinUserDataBackup(uri: Uri): Boolean {
-        contentResolver.openInputStream(uri).use { `is` ->
-            ZipInputStream(`is`).use { zis ->
-                var ze: ZipEntry
-                while (zis.nextEntry.also { ze = it } != null) {
-                    val name = ze.name
-                    if (name == "Config/Dolphin.ini") {
-                        return true
-                    }
-                }
-            }
-        }
-        return false
-    }
-
-    @Throws(IOException::class)
-    private fun deleteChildrenRecursively(directory: File) {
-        val children =
-            directory.listFiles() ?: throw IOException("Could not find directory $directory")
-        for (child in children) {
-            deleteRecursively(child)
+        if (!NativeLibrary.IsUninitialized()) return R.string.haoke_transfer_stop
+        return try {
+            val stream = contentResolver.openInputStream(source) ?: return R.string.user_data_import_failure
+            val file = HaokeBackupHelper.cacheArchive(cacheDir, stream, true) { taskViewModel.cancelled }
+            try {
+                HaokeBackupHelper.restore(File(DirectoryInitialization.getUserDirectory()), file,
+                    HaokeBackupHelper.Options(), full = true) { taskViewModel.cancelled }
+            } finally { file.delete() }
+            restartAfterRestore()
+            R.string.user_data_import_success
+        } catch (_: InterruptedIOException) {
+            R.string.haoke_restore_cancel
+        } catch (e: Exception) {
+            Log.error("Data restore failed: " + e.javaClass.simpleName)
+            R.string.haoke_restore_failed
         }
     }
 
-    @Throws(IOException::class)
-    private fun deleteRecursively(file: File) {
-        if (file.isDirectory) {
-            deleteChildrenRecursively(file)
-        }
-
-        if (!file.delete()) {
-            throw IOException("Failed to delete $file")
-        }
+    private fun restartAfterRestore() {
+        runCatching { DirectoryInitialization.getGameListCache().delete() }
+        taskViewModel.onResultDismiss = { exitProcess(0) }
     }
 
     private fun exportUserData() {
         requestExport.launch("dolphin-emu.zip")
     }
 
-    private fun exportUserData(destination: Uri): Int {
+    private fun exportUserData(destination: Uri) = verifiedExport(destination, false)
+
+    private fun exportCompactUserData(destination: Uri) = verifiedExport(destination, true)
+
+    private fun verifiedExport(destination: Uri, compact: Boolean): Int {
+        if (!NativeLibrary.IsUninitialized()) return R.string.haoke_transfer_stop
+        var archive: File? = null
         try {
-            contentResolver.openOutputStream(destination).use { os ->
-                ZipOutputStream(os).use { zos ->
-                    exportUserData(
-                        zos,
-                        File(DirectoryInitialization.getUserDirectory()),
-                        null
-                    )
+            val user = File(DirectoryInitialization.getUserDirectory())
+            val file = File.createTempFile("haoke-export-", ".zip", cacheDir)
+            archive = file
+            file.outputStream().use { os ->
+                if (compact) {
+                    HaokeBackupHelper.exportCompactZip(user, os) { taskViewModel.cancelled }
+                } else {
+                    ZipOutputStream(os.buffered()).use { exportUserData(it, user, null) }
                 }
             }
-        } catch (e: IOException) {
-            e.printStackTrace()
+            val index = HaokeBackupHelper.inspect(file, !compact, verify = true) { taskViewModel.cancelled }
+            HaokeRestoreTransaction.checkCancelled { taskViewModel.cancelled }
+            // The SAF destination is touched only after complete read-back of the staged ZIP.
+            contentResolver.openOutputStream(destination, "wt")?.use { output ->
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(65536)
+                    while (true) {
+                        HaokeRestoreTransaction.checkCancelled { taskViewModel.cancelled }
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        output.write(buffer, 0, n)
+                    }
+                }
+            } ?: throw IOException()
+            taskViewModel.resultText = getString(R.string.haoke_export_result, index.entries.size)
+            return R.string.user_data_export_success
+        } catch (_: InterruptedIOException) {
+            return R.string.haoke_export_cancel
+        } catch (e: Exception) {
+            Log.error("Backup failed: " + e.javaClass.simpleName)
             return R.string.user_data_export_failure
-        }
-        return R.string.user_data_export_success
+        } finally { archive?.delete() }
     }
 
-    private fun exportCompactUserData(destination: Uri): Int {
-        return try {
-            val userDir = File(DirectoryInitialization.getUserDirectory())
-            contentResolver.openOutputStream(destination)?.use { os ->
-                HaokeBackupHelper.exportCompactZip(userDir, os) { taskViewModel.cancelled }
-            } ?: return R.string.user_data_export_failure
-            R.string.haoke_compact_backup_export_success
-        } catch (e: Throwable) {
-            Log.error("Compact backup export failed: ${e.message}")
-            R.string.user_data_export_failure
-        }
+    private fun convertPreview(file: File) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth !in 1..4096 || bounds.outHeight !in 1..4096)
+            throw IOException("Invalid preview size")
+        val bitmap = BitmapFactory.decodeFile(file.path) ?: throw IOException("Invalid preview")
+        try {
+            file.outputStream().use {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it)) throw IOException("Preview")
+            }
+        } finally { bitmap.recycle() }
     }
 
-    private fun importCompactUserData(source: Uri): Int {
+    private fun importCompactUserData(file: File, options: HaokeBackupHelper.Options): Int {
         return try {
-            val valid = contentResolver.openInputStream(source)?.use { input ->
-                HaokeBackupHelper.isValidBackupZip(input)
-            } ?: false
-            if (!valid) {
-                return R.string.user_data_import_invalid_file
-            }
-
-            val userDir = File(DirectoryInitialization.getUserDirectory())
-            contentResolver.openInputStream(source)?.use { input ->
-                HaokeBackupHelper.importCompactZip(userDir, input) { taskViewModel.cancelled }
-            } ?: return R.string.user_data_import_failure
-
-            DirectoryInitialization.getGameListCache().delete()
-            taskViewModel.onResultDismiss = {
-                exitProcess(0)
-            }
+            if (!NativeLibrary.IsUninitialized()) return R.string.haoke_transfer_stop
+            val result = HaokeBackupHelper.restore(File(DirectoryInitialization.getUserDirectory()),
+                file, options, convertThumbnail = ::convertPreview) { taskViewModel.cancelled }
+            taskViewModel.resultText = getString(R.string.haoke_restore_result, result.fileCount, result.skipped)
+            restartAfterRestore()
             R.string.haoke_compact_backup_import_success
-        } catch (e: Throwable) {
-            Log.error("Compact backup import failed: ${e.message}")
-            R.string.user_data_import_failure
+        } catch (_: InterruptedIOException) {
+            R.string.haoke_restore_cancel
+        } catch (e: Exception) {
+            Log.error("Compact restore failed: " + e.javaClass.simpleName)
+            R.string.haoke_restore_failed
+        } finally {
+            file.delete()
         }
     }
 
     @Throws(IOException::class)
     private fun exportUserData(zos: ZipOutputStream, input: File, pathRelativeToRoot: File?) {
+        HaokeRestoreTransaction.checkCancelled { taskViewModel.cancelled }
+        if (pathRelativeToRoot?.path == HaokeRestoreTransaction.DIR) return
+        if (input.canonicalFile != input.absoluteFile) throw IOException("Linked data path")
         if (input.isDirectory) {
             val children = input.listFiles() ?: throw IOException("Could not find directory $input")
 
             // Check if the coroutine was cancelled
-            if (!taskViewModel.cancelled) {
+            run {
                 for (child in children) {
                     exportUserData(zos, child, File(pathRelativeToRoot, child.name))
                 }

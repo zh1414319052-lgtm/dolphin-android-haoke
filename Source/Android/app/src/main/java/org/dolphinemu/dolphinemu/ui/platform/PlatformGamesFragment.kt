@@ -89,6 +89,43 @@ class PlatformGamesFragment : Fragment(), PlatformGamesView {
         HaokeMotion.attachHardwarePress(binding.buttonShelfContinue, 0.96f)
         HaokeMotion.attachHardwarePress(binding.emptyStateAction)
 
+        val limit = resources.getDimensionPixelSize(R.dimen.haoke_library_content_limit)
+        if (limit > 0) {
+            // Keep empty-state and portrait detail panels centered even in very wide windows.
+            val empty = binding.emptyStateCard
+            val info = binding.shelfInfoCard
+            val portrait = resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT
+            val density = resources.displayMetrics.density
+            val gap = (56 * density).toInt()
+            binding.textShelfGameTitle.maxLines = 2
+            binding.textShelfRegion.textSize = 13f
+            binding.textShelfCounter.textSize = 13f
+            val details = binding.shelfInfoCard
+            details.setPadding((20 * density).toInt(), (16 * density).toInt(),
+                (20 * density).toInt(), (18 * density).toInt())
+            val shelf = binding.shelfCarousel.parent as android.widget.LinearLayout
+            if (portrait) {
+                shelf.gravity = android.view.Gravity.CENTER
+            } else {
+                (shelf.layoutParams as android.widget.LinearLayout.LayoutParams).weight = 0.54f
+                (details.layoutParams as android.widget.LinearLayout.LayoutParams).weight = 0.46f
+                val spacing = (12 * density).toInt()
+                for (index in 1 until details.childCount) {
+                    val child = details.getChildAt(index)
+                    val layout = child.layoutParams as android.widget.LinearLayout.LayoutParams
+                    if (layout.topMargin > 0) layout.topMargin = spacing
+                    if (layout.bottomMargin > 0) layout.bottomMargin = spacing
+                }
+            }
+            view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                val width = (v.width - gap).coerceIn(1, limit)
+                if (empty.layoutParams.width != width)
+                    empty.layoutParams = empty.layoutParams.apply { this.width = width }
+                if (portrait && info.layoutParams.width != width)
+                    info.layoutParams = info.layoutParams.apply { this.width = width }
+            }
+        }
         setupGridRecycler()
         setupShelfCarousel()
 
@@ -141,13 +178,12 @@ class PlatformGamesFragment : Fragment(), PlatformGamesView {
         gridAdapter.stateRestorationPolicy =
             RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
 
-        // 方案 C 手机端固定按 108dp 列宽自动适配，在 360dp~412dp 竖屏下稳定呈现 3 列迷你光盘盒
-        val phoneGridColumnWidthPx = (108 * resources.displayMetrics.density).toInt()
+        val column = resources.getDimensionPixelSize(R.dimen.haoke_game_column)
         binding.gridGames.apply {
             adapter = gridAdapter
             layoutManager = AutofitGridLayoutManager(
                 requireContext(),
-                phoneGridColumnWidthPx
+                column
             )
         }
     }
@@ -171,10 +207,7 @@ class PlatformGamesFragment : Fragment(), PlatformGamesView {
             snapHelper.attachToRecyclerView(this)
             addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                 if (v.width > 0) {
-                    val isLand = resources.configuration.orientation ==
-                        android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                    val caseWidthDp = if (isLand) 138 else 180
-                    val caseWidthPx = (caseWidthDp * resources.displayMetrics.density).toInt()
+                    val caseWidthPx = resources.getDimensionPixelSize(R.dimen.haoke_shelf_item_width)
                     val sidePad = ((v.width - caseWidthPx) / 2).coerceAtLeast(16)
                     if (v.paddingLeft != sidePad) {
                         v.setPadding(sidePad, 0, sidePad, 0)
@@ -184,7 +217,13 @@ class PlatformGamesFragment : Fragment(), PlatformGamesView {
                                 0
                             )
                         }
-                        v.post { applyCarouselTransforms() }
+                        v.post {
+                            if (_binding?.shelfCarousel === v) {
+                                if (currentGames.isNotEmpty() && scrollState == RecyclerView.SCROLL_STATE_IDLE)
+                                    centerCarouselOnFocused()
+                                applyCarouselTransforms()
+                            }
+                        }
                     }
                 }
             }
@@ -456,10 +495,7 @@ class PlatformGamesFragment : Fragment(), PlatformGamesView {
         if (_binding == null || currentGames.isEmpty()) return
         val rv = binding.shelfCarousel
         if (rv.width > 0) {
-            val isLand = resources.configuration.orientation ==
-                android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val caseWidthDp = if (isLand) 138 else 180
-            val caseWidthPx = (caseWidthDp * resources.displayMetrics.density).toInt()
+            val caseWidthPx = resources.getDimensionPixelSize(R.dimen.haoke_shelf_item_width)
             val sidePad = ((rv.width - caseWidthPx) / 2).coerceAtLeast(16)
             if (rv.paddingLeft != sidePad) {
                 rv.setPadding(sidePad, 0, sidePad, 0)

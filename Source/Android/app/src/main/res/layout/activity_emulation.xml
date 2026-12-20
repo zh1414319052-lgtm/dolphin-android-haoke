@@ -14,7 +14,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
 
-    <LinearLayout
+    <org.dolphinemu.dolphinemu.layout.HaokeStatePanes
+        android:id="@+id/state_panes"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
@@ -31,6 +32,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"/>
 
-    </LinearLayout>
+    </org.dolphinemu.dolphinemu.layout.HaokeStatePanes>
 
 </FrameLayout>

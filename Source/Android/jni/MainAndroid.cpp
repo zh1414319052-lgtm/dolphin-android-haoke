@@ -47,6 +47,7 @@
 #include "Core/Host.h"
 #include "Core/PowerPC/JitInterface.h"
 #include "Core/PowerPC/PowerPC.h"
+#include "Core/NetPlayProto.h"
 #include "Core/State.h"
 #include "Core/System.h"
 #include "jni/NetPlay/NetPlayUICallbacks.h"
@@ -305,16 +306,32 @@ JNIEXPORT void JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_eglBindAPI(J
   eglBindAPI(api);
 }
 
+JNIEXPORT void JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_WaitForPendingSaves(JNIEnv*,
+                                                                                       jclass)
+{
+  State::WaitForPendingSaves();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_org_dolphinemu_dolphinemu_NativeLibrary_IsNetPlayRunning(JNIEnv*, jclass)
+{
+  return static_cast<jboolean>(NetPlay::IsNetPlayRunning());
+}
+
 JNIEXPORT void JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_SaveState(JNIEnv*, jclass,
                                                                               jint slot)
 {
-  State::Save(Core::System::GetInstance(), slot);
+  auto& system = Core::System::GetInstance();
+  if (Core::IsRunning(system))
+    State::Save(system, slot);
 }
 
 JNIEXPORT void JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_SaveStateAs(JNIEnv* env, jclass,
                                                                                 jstring path)
 {
-  State::SaveAs(Core::System::GetInstance(), GetJString(env, path));
+  auto& system = Core::System::GetInstance();
+  if (Core::IsRunning(system))
+    State::SaveAs(system, GetJString(env, path));
 }
 
 JNIEXPORT void JNICALL Java_org_dolphinemu_dolphinemu_NativeLibrary_LoadState(JNIEnv*, jclass,

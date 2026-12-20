@@ -58,10 +58,10 @@ class CheatListFragment : Fragment() {
         HaokeMotion.attachHardwarePress(binding.buttonImportCheatsClipboard, 0.96f)
 
         binding.buttonImportCheatsFile.setOnClickListener {
-            activity.launchImportCheatsFromFile()
+            if (activity.canChangeCheat()) activity.launchImportCheatsFromFile()
         }
         binding.buttonImportCheatsClipboard.setOnClickListener {
-            activity.showImportCheatsFromClipboardDialog()
+            if (activity.canChangeCheat()) activity.showImportCheatsFromClipboardDialog()
         }
 
         setInsets()

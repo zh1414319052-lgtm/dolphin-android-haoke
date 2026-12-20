@@ -2,7 +2,6 @@
 
 package org.dolphinemu.dolphinemu.overlay
 
-import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
@@ -11,7 +10,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.AttributeSet
-import android.util.DisplayMetrics
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.SurfaceView
@@ -31,6 +29,7 @@ import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting.Companion.getSettingForSIDevice
 import org.dolphinemu.dolphinemu.features.settings.model.IntSetting.Companion.getSettingForWiimoteSource
+import org.dolphinemu.dolphinemu.utils.HaokeDisplay
 import org.dolphinemu.dolphinemu.utils.HaokeLibraryStore
 import java.util.Arrays
 
@@ -108,6 +107,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
             ButtonType.WIIMOTE_BUTTON_2 -> doubleTapControl = ControlId.WIIMOTE_TWO_BUTTON
         }
 
+        overlayPointer?.cancelTouch()
         overlayPointer = InputOverlayPointer(
             surfacePosition!!,
             doubleTapControl,
@@ -133,7 +133,49 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
         }
     }
 
+    fun recenterPointer() {
+        overlayPointer?.cancelTouch()
+        if (controllerIndex in 0..3) {
+            InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_X, 0.0)
+            InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_Y, 0.0)
+        }
+    }
+
+    fun cancelTouches() {
+        buttonBeingConfigured = null
+        dpadBeingConfigured = null
+        joystickBeingConfigured = null
+        overlayPointer?.cancelTouch()
+        if (controllerIndex !in 0..3) return
+        for (button in overlayButtons) {
+            button.trackId = -1
+            button.setPressedState(false)
+            InputOverrider.clearControlState(controllerIndex, button.control)
+            val analog = getAnalogControlForTrigger(button.control)
+            if (analog >= 0) InputOverrider.clearControlState(controllerIndex, analog)
+        }
+        for (dpad in overlayDpads) {
+            dpad.trackId = -1
+            dpad.setState(InputOverlayDrawableDpad.STATE_DEFAULT)
+            for (i in 0..3) InputOverrider.clearControlState(controllerIndex, dpad.getControl(i))
+        }
+        for (stick in overlayJoysticks) {
+            stick.cancelTouch()
+            InputOverrider.clearControlState(controllerIndex, stick.xControl)
+            InputOverrider.clearControlState(controllerIndex, stick.yControl)
+        }
+        if (overlayPointer != null) {
+            InputOverrider.clearControlState(controllerIndex, ControlId.WIIMOTE_IR_X)
+            InputOverrider.clearControlState(controllerIndex, ControlId.WIIMOTE_IR_Y)
+        }
+        invalidate()
+    }
+
     override fun onTouch(v: View, event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            cancelTouches()
+            return true
+        }
         if (editMode) {
             return onTouchWhileEditing(event)
         }
@@ -151,7 +193,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     // If a pointer enters the bounds of a button, press that button.
-                    if (button.bounds.contains(
+                    if (button.trackId == -1 && button.bounds.contains(
                             event.getX(pointerIndex).toInt(),
                             event.getY(pointerIndex).toInt()
                         )
@@ -202,7 +244,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     // If a pointer enters the bounds of a button, press that button.
-                    if (dpad.bounds
+                    if (dpad.trackId == -1 && dpad.bounds
                             .contains(
                                 event.getX(pointerIndex).toInt(),
                                 event.getY(pointerIndex).toInt()
@@ -220,16 +262,18 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_POINTER_DOWN,
                 MotionEvent.ACTION_MOVE -> {
-                    if (dpad.trackId == event.getPointerId(pointerIndex)) {
+                    // MOVE reports every pointer. Its actionIndex is not the D-pad owner.
+                    val owner = event.findPointerIndex(dpad.trackId)
+                    if (owner >= 0 && dpad.trackId >= 0) {
                         val dpadPressed = booleanArrayOf(false, false, false, false)
 
-                        if (dpad.bounds.top + dpad.height / 3 > event.getY(pointerIndex).toInt())
+                        if (dpad.bounds.top + dpad.height / 3 > event.getY(owner).toInt())
                             dpadPressed[0] = true
-                        if (dpad.bounds.bottom - dpad.height / 3 < event.getY(pointerIndex).toInt())
+                        if (dpad.bounds.bottom - dpad.height / 3 < event.getY(owner).toInt())
                             dpadPressed[1] = true
-                        if (dpad.bounds.left + dpad.width / 3 > event.getX(pointerIndex).toInt())
+                        if (dpad.bounds.left + dpad.width / 3 > event.getX(owner).toInt())
                             dpadPressed[2] = true
-                        if (dpad.bounds.right - dpad.width / 3 < event.getX(pointerIndex).toInt())
+                        if (dpad.bounds.right - dpad.width / 3 < event.getX(owner).toInt())
                             dpadPressed[3] = true
 
                         // Release the buttons first, then press
@@ -294,8 +338,9 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
             )
         }
 
-        // No button/joystick pressed, safe to move pointer
-        if (!pressed && overlayPointer != null) {
+        // Never start a pointer from a button, but continue tracking a different finger.
+        val down = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN
+        if ((!pressed || !down) && overlayPointer != null) {
             overlayPointer!!.onTouch(event)
             InputOverrider.setControlState(
                 controllerIndex,
@@ -441,6 +486,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
     }
 
     private fun unregisterControllers() {
+        cancelTouches()
+        overlayPointer = null
         for (i in gcPadRegistered.indices) {
             if (gcPadRegistered[i])
                 InputOverrider.unregisterGameCube(i)
@@ -991,7 +1038,16 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
         }
     }
 
+    private var controlsWidth = 0
+    private var controlsHeight = 0
+
+    fun updateWindowSize() {
+        if (width != controlsWidth || height != controlsHeight) refreshControls()
+    }
+
     fun refreshControls() {
+        controlsWidth = if (width > 0) width else resources.displayMetrics.widthPixels
+        controlsHeight = if (height > 0) height else resources.displayMetrics.heightPixels
         unregisterControllers()
 
         // Remove all the overlay buttons from the HashSet.
@@ -1058,6 +1114,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
         }
 
         isFirstRun = false
+        if (controllerIndex in 4..7 && BooleanSetting.MAIN_SHOW_INPUT_OVERLAY.boolean) initTouchPointer()
         invalidate()
     }
 
@@ -1096,11 +1153,61 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
         refreshControls()
     }
 
+    // Retain the original pixel keys for older builds. Mark the coordinate space per key
+    // because reset, drag and initial defaults may each run at different window sizes.
+    private inner class PositionEditor(private val maxX: Float, private val maxY: Float) {
+        private val edit = preferences.edit()
+        fun putFloat(key: String, value: Float): PositionEditor {
+            edit.putFloat(key, value).putFloat("$key.ref", if (key.endsWith("-X")) maxX else maxY)
+            return this
+        }
+        fun apply() = edit.apply()
+    }
+
     private fun saveControlPosition(sharedPrefsId: Int, x: Int, y: Int, orientation: String) {
-        preferences.edit()
+        PositionEditor(width.toFloat(), height.toFloat())
             .putFloat(getXKey(sharedPrefsId, controllerType, orientation), x.toFloat())
             .putFloat(getYKey(sharedPrefsId, controllerType, orientation), y.toFloat())
             .apply()
+    }
+
+    // Older builds stored pixels against the full display, without recording its size.
+    // A split window may be much smaller on the first launch after an upgrade.
+    private val legacyDisplaySize by lazy(LazyThreadSafetyMode.NONE) {
+        val windowManager = context?.getSystemService(android.view.WindowManager::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= 30 && windowManager != null) {
+            val bounds = windowManager.maximumWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val metrics = resources.displayMetrics
+            metrics.widthPixels to metrics.heightPixels
+        }
+    }
+
+    private fun readControlPosition(
+        id: Int, orientation: String, controlWidth: Int, controlHeight: Int
+    ): Pair<Int, Int> {
+        val prefs = preferences
+        val dm = resources.displayMetrics
+        val w = if (width > 0) width else dm.widthPixels
+        val h = if (height > 0) height else dm.heightPixels
+        val kx = getXKey(id, controllerType, orientation)
+        val ky = getYKey(id, controllerType, orientation)
+        val cut = androidx.core.view.ViewCompat.getRootWindowInsets(this)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+        val oldX = prefs.getFloat("$kx.ref", 0f)
+        val oldY = prefs.getFloat("$ky.ref", 0f)
+        val (refX, refY) = HaokeDisplay.controlReference(
+            orientation == "-Portrait", oldX, oldY, legacyDisplaySize.first, legacyDisplaySize.second
+        )
+        if ((refX != oldX || refY != oldY) && prefs.contains(kx) && prefs.contains(ky)) {
+            // Preserve both original coordinates, including custom positions from older versions.
+            prefs.edit().putFloat("$kx.ref", refX).putFloat("$ky.ref", refY).apply()
+        }
+        return HaokeDisplay.coordinate(prefs.getFloat(kx, 0f), refX, w, controlWidth,
+            cut?.left ?: 0, cut?.right ?: 0) to
+            HaokeDisplay.coordinate(prefs.getFloat(ky, 0f), refY, h, controlHeight,
+                cut?.top ?: 0, cut?.bottom ?: 0)
     }
 
     /**
@@ -1195,10 +1302,9 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // The X and Y coordinates of the InputOverlayDrawableButton on the InputOverlay.
         // These were set in the input overlay configuration menu.
-        val drawableX =
-            preferences.getFloat(getXKey(legacyId, controllerType, orientation), 0f).toInt()
-        val drawableY =
-            preferences.getFloat(getYKey(legacyId, controllerType, orientation), 0f).toInt()
+        val (drawableX, drawableY) = readControlPosition(
+            legacyId, orientation, overlayDrawable.width, overlayDrawable.height
+        )
 
         val width = overlayDrawable.width
         val height = overlayDrawable.height
@@ -1277,10 +1383,9 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // The X and Y coordinates of the InputOverlayDrawableDpad on the InputOverlay.
         // These were set in the input overlay configuration menu.
-        val drawableX =
-            preferences.getFloat(getXKey(legacyId, controllerType, orientation), 0f).toInt()
-        val drawableY =
-            preferences.getFloat(getYKey(legacyId, controllerType, orientation), 0f).toInt()
+        val (drawableX, drawableY) = readControlPosition(
+            legacyId, orientation, overlayDrawable.width, overlayDrawable.height
+        )
 
         val width = overlayDrawable.width
         val height = overlayDrawable.height
@@ -1331,10 +1436,9 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // The X and Y coordinates of the InputOverlayDrawableButton on the InputOverlay.
         // These were set in the input overlay configuration menu.
-        val drawableX =
-            preferences.getFloat(getXKey(legacyId, controllerType, orientation), 0f).toInt()
-        val drawableY =
-            preferences.getFloat(getYKey(legacyId, controllerType, orientation), 0f).toInt()
+        val (drawableX, drawableY) = readControlPosition(
+            legacyId, orientation, bitmapOuter.width, bitmapOuter.height
+        )
 
         // Decide inner scale based on joystick ID
         val innerScale: Float = if (legacyId == ButtonType.STICK_C) 1.833f else 1.375f
@@ -1424,9 +1528,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun gcDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for height.
@@ -1438,7 +1540,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.BUTTON_A.toString() + "-X",
                 resources.getInteger(R.integer.BUTTON_A_X).toFloat() / 1000 * maxX
@@ -1532,9 +1634,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun gcPortraitDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for height.
@@ -1547,7 +1647,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.BUTTON_A.toString() + portrait + "-X",
                 resources.getInteger(R.integer.BUTTON_A_PORTRAIT_X).toFloat() / 1000 * maxX
@@ -1641,9 +1741,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun wiiDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for maxX.
@@ -1655,7 +1753,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.WIIMOTE_BUTTON_A.toString() + "-X",
                 resources.getInteger(R.integer.WIIMOTE_BUTTON_A_X).toFloat() / 1000 * maxX
@@ -1749,9 +1847,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun wiiOnlyDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for maxX.
@@ -1763,7 +1859,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.WIIMOTE_BUTTON_A.toString() + "_H-X",
                 resources.getInteger(R.integer.WIIMOTE_H_BUTTON_A_X).toFloat() / 1000 * maxX
@@ -1818,9 +1914,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun wiiPortraitDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for maxX.
@@ -1833,7 +1927,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.WIIMOTE_BUTTON_A.toString() + portrait + "-X",
                 resources.getInteger(R.integer.WIIMOTE_BUTTON_A_PORTRAIT_X).toFloat() / 1000 * maxX
@@ -1942,9 +2036,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun wiiOnlyPortraitDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for maxX.
@@ -1957,7 +2049,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.WIIMOTE_BUTTON_A.toString() + "_H" + portrait + "-X",
                 resources.getInteger(R.integer.WIIMOTE_H_BUTTON_A_PORTRAIT_X)
@@ -2011,9 +2103,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun wiiClassicDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for maxX.
@@ -2025,7 +2115,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.CLASSIC_BUTTON_A.toString() + "-X",
                 resources.getInteger(R.integer.CLASSIC_BUTTON_A_X).toFloat() / 1000 * maxX
@@ -2143,9 +2233,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
     private fun wiiClassicPortraitDefaultOverlay() {
         // Get screen size
-        val display = (context as Activity).windowManager.defaultDisplay
-        val outMetrics = DisplayMetrics()
-        display.getMetrics(outMetrics)
+        val outMetrics = resources.displayMetrics
         var maxX = outMetrics.heightPixels.toFloat()
         var maxY = outMetrics.widthPixels.toFloat()
         // Height and width changes depending on orientation. Use the larger value for maxX.
@@ -2158,7 +2246,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         // Each value is a percent from max X/Y stored as an int. Have to bring that value down
         // to a decimal before multiplying by MAX X/Y.
-        preferences.edit()
+        PositionEditor(maxX, maxY)
             .putFloat(
                 ButtonType.CLASSIC_BUTTON_A.toString() + portrait + "-X",
                 resources.getInteger(R.integer.CLASSIC_BUTTON_A_PORTRAIT_X).toFloat() / 1000 * maxX
@@ -2284,6 +2372,35 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
             .apply()
     }
 
+    /**
+     * Resizes a [Bitmap] by a given scale factor
+     *
+     * @param context The current [Context]
+     * @param bitmap  The [Bitmap] to scale.
+     * @param scale   The scale factor for the bitmap.
+     * @return The scaled [Bitmap]
+     */
+    private fun resizeBitmap(context: Context, bitmap: Bitmap, scale: Float): Bitmap {
+        // Determine the button size based on the smaller screen dimension.
+        // This makes sure the buttons are the same size in both portrait and landscape.
+        val dm = context.resources.displayMetrics
+        val limit = context.resources.getDimensionPixelSize(R.dimen.haoke_tablet_control_base)
+        val shortSide = if (width > 0 && height > 0) minOf(width, height)
+            else minOf(dm.widthPixels, dm.heightPixels)
+        val minScreenDimension = if (limit > 0) minOf(shortSide, limit) else shortSide
+
+        val maxBitmapDimension = bitmap.width.coerceAtLeast(bitmap.height)
+        val bitmapScale = scale * minScreenDimension / maxBitmapDimension
+
+        return Bitmap.createScaledBitmap(
+            bitmap,
+            (bitmap.width * bitmapScale).toInt().coerceAtLeast(1),
+            (bitmap.height * bitmapScale).toInt().coerceAtLeast(1),
+            true
+        )
+    }
+
+
     companion object {
         const val OVERLAY_GAMECUBE = 0
         const val OVERLAY_WIIMOTE = 1
@@ -2310,31 +2427,6 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
 
         init {
             WIIMOTE_O_BUTTONS.add(ButtonType.WIIMOTE_UP)
-        }
-
-        /**
-         * Resizes a [Bitmap] by a given scale factor
-         *
-         * @param context The current [Context]
-         * @param bitmap  The [Bitmap] to scale.
-         * @param scale   The scale factor for the bitmap.
-         * @return The scaled [Bitmap]
-         */
-        fun resizeBitmap(context: Context, bitmap: Bitmap, scale: Float): Bitmap {
-            // Determine the button size based on the smaller screen dimension.
-            // This makes sure the buttons are the same size in both portrait and landscape.
-            val dm = context.resources.displayMetrics
-            val minScreenDimension = dm.widthPixels.coerceAtMost(dm.heightPixels)
-
-            val maxBitmapDimension = bitmap.width.coerceAtLeast(bitmap.height)
-            val bitmapScale = scale * minScreenDimension / maxBitmapDimension
-
-            return Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * bitmapScale).toInt(),
-                (bitmap.height * bitmapScale).toInt(),
-                true
-            )
         }
 
         @JvmStatic

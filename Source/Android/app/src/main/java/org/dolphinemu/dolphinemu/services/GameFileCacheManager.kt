@@ -19,6 +19,7 @@ import org.dolphinemu.dolphinemu.model.TitleDatabase
 import org.dolphinemu.dolphinemu.ui.platform.Platform
 import org.dolphinemu.dolphinemu.ui.platform.PlatformTab
 import org.dolphinemu.dolphinemu.utils.AfterDirectoryInitializationRunner
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryScan
 import java.util.Arrays
 import java.util.concurrent.atomic.AtomicReference
 
@@ -29,6 +30,8 @@ object GameFileCacheManager {
     private var gameFileCache: GameFileCache? = null
     private val gameFiles = MutableLiveData(emptyArray<GameFile>())
     private var titleDatabase = AtomicReference<TitleDatabase>(null)
+    internal val scanIssue = MutableLiveData<HaokeLibraryScan.Problem?>()
+    private var rescanQueued = false
     private var firstLoadDone = false
     private var recursiveScanEnabled = false
 
@@ -139,14 +142,27 @@ object GameFileCacheManager {
      * the execution of this will be postponed until it finishes.
      */
     @JvmStatic
-    fun startRescan() {
+    fun startRescan() = requestScan(false)
+
+    internal fun requestScan(queueIfBusy: Boolean) {
         createGameFileCacheIfNeeded()
 
         if (!rescanInProgress.value!!) {
             rescanInProgress.value = true
             AfterDirectoryInitializationRunner().runWithoutLifecycle {
-                MainScope().launch { rescan() }
+                MainScope().launch {
+                    try {
+                        do {
+                            rescanQueued = false
+                            rescan()
+                        } while (rescanQueued)
+                    } finally {
+                        rescanInProgress.value = false
+                    }
+                }
             }
+        } else if (queueIfBusy) {
+            rescanQueued = true
         }
     }
 
@@ -219,8 +235,10 @@ object GameFileCacheManager {
         }
 
         withContext(Dispatchers.IO) {
-            val gamePaths = GameFileCache.getAllGamePaths()
-            val changed = gameFileCache!!.update(gamePaths)
+            val previous = gameFileCache!!.getAllGames().map { it.getPath() }
+            val result = GameFileCache.scanLibrary(previous)
+            scanIssue.postValue(result.problem)
+            val changed = gameFileCache!!.update(result.paths.toTypedArray())
             if (changed) {
                 updateGameFileArray()
             }
@@ -241,8 +259,6 @@ object GameFileCacheManager {
                 gameFileCache!!.save()
             }
         }
-
-        rescanInProgress.value = false
     }
 
     private fun updateGameFileArray() {

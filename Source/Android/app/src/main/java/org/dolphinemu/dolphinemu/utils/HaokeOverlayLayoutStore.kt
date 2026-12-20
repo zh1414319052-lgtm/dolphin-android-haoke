@@ -57,7 +57,8 @@ object HaokeOverlayLayoutStore {
                 if (portrait) NormalizedPoint(0.50f, 0.96f) else NormalizedPoint(0.02f, 0.24f)
 
             FloatingWidget.WII_SHAKE ->
-                if (portrait) NormalizedPoint(0.98f, 0.50f) else NormalizedPoint(0.98f, 0.50f)
+                // Leave C and A free on narrow portrait windows, above the quick-load row.
+                if (portrait) NormalizedPoint(0.97f, 0.86f) else NormalizedPoint(0.98f, 0.50f)
         }
 
     fun getPosition(context: Context, widget: FloatingWidget, portrait: Boolean): NormalizedPoint {

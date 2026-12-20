@@ -94,6 +94,20 @@ class InputOverlayDrawableJoystick(
         boundsBoxBitmap.draw(canvas)
     }
 
+    fun cancelTouch() {
+        pressedState = false
+        y = 0f
+        x = y
+        outerBitmap.alpha = opacity
+        boundsBoxBitmap.alpha = 0
+        virtBounds =
+            Rect(origBounds.left, origBounds.top, origBounds.right, origBounds.bottom)
+        bounds =
+            Rect(origBounds.left, origBounds.top, origBounds.right, origBounds.bottom)
+        setInnerBounds()
+        trackId = -1
+    }
+
     fun trackEvent(event: MotionEvent): Boolean {
         val reCenter = BooleanSetting.MAIN_JOYSTICK_REL_CENTER.boolean
         val action = event.actionMasked
@@ -105,7 +119,7 @@ class InputOverlayDrawableJoystick(
         when (action) {
             MotionEvent.ACTION_DOWN,
             MotionEvent.ACTION_POINTER_DOWN -> {
-                if (bounds.contains(
+                if (trackId == -1 && bounds.contains(
                         event.getX(pointerIndex).toInt(),
                         event.getY(pointerIndex).toInt()
                     )
@@ -129,17 +143,7 @@ class InputOverlayDrawableJoystick(
             MotionEvent.ACTION_POINTER_UP -> {
                 if (trackId == event.getPointerId(pointerIndex)) {
                     pressed = true
-                    pressedState = false
-                    y = 0f
-                    x = y
-                    outerBitmap.alpha = opacity
-                    boundsBoxBitmap.alpha = 0
-                    virtBounds =
-                        Rect(origBounds.left, origBounds.top, origBounds.right, origBounds.bottom)
-                    bounds =
-                        Rect(origBounds.left, origBounds.top, origBounds.right, origBounds.bottom)
-                    setInnerBounds()
-                    trackId = -1
+                    cancelTouch()
                 }
             }
         }
@@ -147,22 +151,23 @@ class InputOverlayDrawableJoystick(
         if (trackId == -1)
             return pressed
 
-        for (i in 0 until event.pointerCount) {
-            if (trackId == event.getPointerId(i)) {
-                var touchX = event.getX(i)
-                var touchY = event.getY(i)
-                var maxY = virtBounds.bottom.toFloat()
-                var maxX = virtBounds.right.toFloat()
-                touchX -= virtBounds.centerX().toFloat()
-                maxX -= virtBounds.centerX().toFloat()
-                touchY -= virtBounds.centerY().toFloat()
-                maxY -= virtBounds.centerY().toFloat()
-                x = touchX / maxX
-                y = touchY / maxY
-
-                setInnerBounds()
-            }
+        val i = event.findPointerIndex(trackId)
+        if (i < 0) {
+            cancelTouch()
+            return true
         }
+        var touchX = event.getX(i)
+        var touchY = event.getY(i)
+        var maxY = virtBounds.bottom.toFloat()
+        var maxX = virtBounds.right.toFloat()
+        touchX -= virtBounds.centerX().toFloat()
+        maxX -= virtBounds.centerX().toFloat()
+        touchY -= virtBounds.centerY().toFloat()
+        maxY -= virtBounds.centerY().toFloat()
+        x = touchX / maxX
+        y = touchY / maxY
+
+        setInnerBounds()
         return pressed
     }
 

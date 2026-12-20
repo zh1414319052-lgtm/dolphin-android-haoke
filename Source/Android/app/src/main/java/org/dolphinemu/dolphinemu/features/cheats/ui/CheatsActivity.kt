@@ -57,6 +57,9 @@ class CheatsActivity : AppCompatActivity(), PanelSlideListener {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
 
+    private val wide: Boolean
+        get() = resources.configuration.run { screenWidthDp >= 800 && smallestScreenWidthDp >= 600 }
+
     private var gameId: String? = null
     private var gameTdbId: String? = null
     private var revision = 0
@@ -229,12 +232,43 @@ class CheatsActivity : AppCompatActivity(), PanelSlideListener {
         cheatListLastFocus = binding.cheatList
         cheatDetailsLastFocus = binding.cheatDetails
 
-        binding.slidingPaneLayout.addPanelSlideListener(this)
+        val panes = binding.slidingPaneLayout
+        panes.addPanelSlideListener(this)
+        if (wide) {
+            val size = resources.configuration.screenWidthDp
+            val listWidth = (size * 0.42f).coerceIn(360f, 520f)
+            panes.getChildAt(0).layoutParams = panes.getChildAt(0).layoutParams.apply {
+                width = (listWidth * resources.displayMetrics.density).toInt()
+            }
+            val right = panes.getChildAt(1)
+            right.layoutParams = (right.layoutParams as SlidingPaneLayout.LayoutParams).apply {
+                width = 0
+                weight = 1f
+            }
+            org.dolphinemu.dolphinemu.utils.HaokeFonts.apply(binding.haokeCheatHint, 500)
+        }
 
         onBackPressedDispatcher.addCallback(
             this,
             TwoPaneOnBackPressedCallback(binding.slidingPaneLayout)
         )
+
+        val backEdit = object : androidx.activity.OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                MaterialAlertDialogBuilder(this@CheatsActivity)
+                    .setMessage(R.string.haoke_cheat_discard)
+                    .setPositiveButton(R.string.haoke_discard_edit) { _, _ ->
+                        binding.cheatDetails.findViewById<View>(R.id.button_cancel)?.performClick()
+                    }
+                    .setNegativeButton(R.string.haoke_keep_editing, null)
+                    .show()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, backEdit)
+        viewModel.isEditing.observe(this) { editing ->
+            backEdit.isEnabled = editing
+            syncPaneLock()
+        }
 
         viewModel.selectedCheat.observe(this) { selectedCheat: Cheat? ->
             onSelectedCheatChanged(
@@ -285,23 +319,36 @@ class CheatsActivity : AppCompatActivity(), PanelSlideListener {
         val cheatSelected = selectedCheat != null
         if (!cheatSelected && binding.slidingPaneLayout.isOpen) binding.slidingPaneLayout.close()
 
-        binding.slidingPaneLayout.lockMode =
-            if (cheatSelected) SlidingPaneLayout.LOCK_MODE_UNLOCKED else SlidingPaneLayout.LOCK_MODE_LOCKED_CLOSED
+        binding.haokeCheatHint.visibility = if (wide && !cheatSelected) View.VISIBLE else View.GONE
+        syncPaneLock()
+    }
+
+    private fun syncPaneLock() {
+        binding.slidingPaneLayout.lockMode = when {
+            viewModel.isEditing.value == true -> SlidingPaneLayout.LOCK_MODE_LOCKED_OPEN
+            viewModel.selectedCheat.value == null -> SlidingPaneLayout.LOCK_MODE_LOCKED_CLOSED
+            else -> SlidingPaneLayout.LOCK_MODE_UNLOCKED
+        }
+    }
+
+    fun canChangeCheat(): Boolean {
+        if (viewModel.isEditing.value != true) return true
+        Toast.makeText(this, R.string.haoke_cheat_finish, Toast.LENGTH_SHORT).show()
+        binding.slidingPaneLayout.open()
+        return false
     }
 
     fun onListViewFocusChange(hasFocus: Boolean) {
         if (hasFocus) {
-            cheatListLastFocus = binding.cheatList.findFocus()
-            if (cheatListLastFocus == null) throw NullPointerException()
-            binding.slidingPaneLayout.close()
+            cheatListLastFocus = binding.cheatList.findFocus() ?: binding.cheatList
+            if (!wide && viewModel.isEditing.value != true) binding.slidingPaneLayout.close()
         }
     }
 
     fun onDetailsViewFocusChange(hasFocus: Boolean) {
         if (hasFocus) {
-            cheatDetailsLastFocus = binding.cheatDetails.findFocus()
-            if (cheatDetailsLastFocus == null) throw NullPointerException()
-            binding.slidingPaneLayout.open()
+            cheatDetailsLastFocus = binding.cheatDetails.findFocus() ?: binding.cheatDetails
+            if (!wide) binding.slidingPaneLayout.open()
         }
     }
 

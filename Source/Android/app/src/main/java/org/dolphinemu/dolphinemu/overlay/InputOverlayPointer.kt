@@ -29,6 +29,8 @@ class InputOverlayPointer(
     private var touchStartX = 0f
     private var touchStartY = 0f
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var tapHeld = false
     private var doubleTap = false
     private var trackId = -1
 
@@ -63,6 +65,7 @@ class InputOverlayPointer(
         when (action) {
             MotionEvent.ACTION_DOWN,
             MotionEvent.ACTION_POINTER_DOWN -> {
+                if (trackId != -1) return
                 trackId = event.getPointerId(pointerIndex)
                 touchStartX = event.getX(pointerIndex)
                 touchStartY = event.getY(pointerIndex)
@@ -71,8 +74,8 @@ class InputOverlayPointer(
 
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_POINTER_UP -> {
-                if (trackId == event.getPointerId(pointerIndex))
-                    trackId = -1
+                if (trackId != event.getPointerId(pointerIndex)) return
+                trackId = -1
                 if (mode == MODE_DRAG)
                     updateOldAxes()
                 if (recenter)
@@ -96,16 +99,18 @@ class InputOverlayPointer(
     private fun touchPress() {
         if (mode != MODE_DISABLED) {
             if (doubleTap) {
+                tapHeld = true
                 InputOverrider.setControlState(controllerIndex, doubleTapControl, 1.0)
-                Handler(Looper.myLooper()!!).postDelayed(
+                handler.postDelayed(
                     {
-                        InputOverrider.setControlState(controllerIndex, doubleTapControl, 0.0)
+                        tapHeld = false
+                        InputOverrider.clearControlState(controllerIndex, doubleTapControl)
                     },
                     50
                 )
             } else {
                 doubleTap = true
-                Handler(Looper.myLooper()!!).postDelayed({ doubleTap = false }, 300)
+                handler.postDelayed({ doubleTap = false }, 300)
             }
         }
     }
@@ -113,6 +118,15 @@ class InputOverlayPointer(
     private fun updateOldAxes() {
         oldX = x
         oldY = y
+    }
+
+    fun cancelTouch() {
+        handler.removeCallbacksAndMessages(null)
+        if (tapHeld) InputOverrider.clearControlState(controllerIndex, doubleTapControl)
+        tapHeld = false
+        trackId = -1
+        doubleTap = false
+        reset()
     }
 
     private fun reset() {

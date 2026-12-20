@@ -6,7 +6,7 @@ import androidx.annotation.Keep
 import org.dolphinemu.dolphinemu.features.settings.model.BooleanSetting
 import org.dolphinemu.dolphinemu.features.settings.model.NativeConfig
 import org.dolphinemu.dolphinemu.utils.ContentHandler
-import java.io.File
+import org.dolphinemu.dolphinemu.utils.HaokeLibraryScan
 
 class GameFileCache {
     @Keep
@@ -62,30 +62,15 @@ class GameFileCache {
             }
         }
 
-        private fun getFolderPaths(removeNonExistentFolders: Boolean): Array<String> {
-            val paths = getIsoPaths()
-
-            val filteredPaths = paths.filter {path ->
-                if (ContentHandler.isContentUri(path))
-                    ContentHandler.exists(path)
-                else
-                    File(path).exists()
-            }.toTypedArray()
-
-            if (removeNonExistentFolders && paths.size > filteredPaths.size) {
-                setIsoPaths(filteredPaths)
-                NativeConfig.save(NativeConfig.LAYER_BASE)
+        internal fun scanLibrary(previous: List<String>): HaokeLibraryScan.Result {
+            val recursive = BooleanSetting.MAIN_RECURSIVE_ISO_PATHS.boolean
+            return HaokeLibraryScan.merge(getIsoPaths(), previous) { root ->
+                ContentHandler.scanLibrary(root, recursive)
             }
-
-            return filteredPaths
         }
 
         @JvmStatic
-        fun getAllGamePaths(): Array<String> {
-            val recursiveScan = BooleanSetting.MAIN_RECURSIVE_ISO_PATHS.boolean
-            val folderPaths = getFolderPaths(true)
-            return getAllGamePaths(folderPaths, recursiveScan)
-        }
+        fun getAllGamePaths(): Array<String> = scanLibrary(emptyList()).paths.toTypedArray()
 
         @JvmStatic
         external fun getAllGamePaths(

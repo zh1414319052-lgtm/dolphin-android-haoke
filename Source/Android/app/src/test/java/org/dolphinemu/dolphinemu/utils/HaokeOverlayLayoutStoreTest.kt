@@ -44,6 +44,26 @@ class HaokeOverlayLayoutStoreTest {
     }
 
     @Test
+    fun portraitShakeClearsTheWiiButtonsAndQuickLoadRow() {
+        for ((width, height) in listOf(360 to 640, 480 to 768, 640 to 1408, 800 to 1280, 960 to 1280)) {
+            val tablet = width >= 600
+            val size = if (tablet) 60 else 50
+            val shake = boxFor(
+                width, height, size, size, 0, 0, 0, 0, 8,
+                HaokeOverlayLayoutStore.defaultPosition(FloatingWidget.WII_SHAKE, true)
+            )
+            val load = boxFor(
+                width, height, 56, if (tablet) 48 else 32, 0, 0, 0, 0, 8,
+                HaokeOverlayLayoutStore.defaultPosition(FloatingWidget.QUICK_LOAD, true)
+            )
+            assertFalse(shake.overlaps(load))
+            // In portrait the C, A and 2 controls occupy the right edge above 77% height.
+            assertTrue("shake at ${width}x$height", shake.top >= height * 0.77f)
+            assertTrue(shake.left > width * 0.80f)
+        }
+    }
+
+    @Test
     fun defaultLandscapeLayoutNeverOverlapsTopRightFpsOrEachOther() {
         val resolutions = listOf(
             2400 to 1080, // 20:9 常见手机横屏

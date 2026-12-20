@@ -42,7 +42,7 @@
                 android:maxLines="1"
                 android:textAlignment="viewStart"
                 android:textColor="@color/haoke_console_ink"
-                android:textSize="15.5sp"
+                android:textSize="@dimen/haoke_menu_game_title"
                 android:textStyle="bold"
                 tools:text="塞尔达传说：天空之剑" />
 
@@ -100,7 +100,7 @@
                     <TextView
                         android:id="@+id/quick_btn_fast_forward"
                         android:layout_width="0dp"
-                        android:layout_height="30dp"
+                        android:layout_height="@dimen/haoke_menu_chip"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_chip_normal"
@@ -113,13 +113,13 @@
                         android:paddingHorizontal="3dp"
                         android:text="@string/haoke_quick_fast_forward"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/haoke_menu_chip_label"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/quick_btn_screenshot"
                         android:layout_width="0dp"
-                        android:layout_height="30dp"
+                        android:layout_height="@dimen/haoke_menu_chip"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_chip_normal"
@@ -132,13 +132,13 @@
                         android:paddingHorizontal="3dp"
                         android:text="@string/haoke_quick_screenshot"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/haoke_menu_chip_label"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/quick_btn_resolution"
                         android:layout_width="0dp"
-                        android:layout_height="30dp"
+                        android:layout_height="@dimen/haoke_menu_chip"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_chip_normal"
                         android:clickable="true"
@@ -150,7 +150,7 @@
                         android:paddingHorizontal="3dp"
                         android:text="@string/haoke_res_1x"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/haoke_menu_chip_label"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -163,7 +163,7 @@
                     <TextView
                         android:id="@+id/quick_btn_perf_hud"
                         android:layout_width="0dp"
-                        android:layout_height="30dp"
+                        android:layout_height="@dimen/haoke_menu_chip"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_chip_normal"
@@ -176,13 +176,13 @@
                         android:paddingHorizontal="3dp"
                         android:text="@string/haoke_quick_perf_hud"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/haoke_menu_chip_label"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/quick_btn_autosave"
                         android:layout_width="0dp"
-                        android:layout_height="30dp"
+                        android:layout_height="@dimen/haoke_menu_chip"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_chip_normal"
@@ -195,13 +195,13 @@
                         android:paddingHorizontal="3dp"
                         android:text="@string/haoke_quick_autosave"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/haoke_menu_chip_label"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/quick_btn_control_preset"
                         android:layout_width="0dp"
-                        android:layout_height="30dp"
+                        android:layout_height="@dimen/haoke_menu_chip"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_chip_normal"
                         android:clickable="true"
@@ -213,7 +213,7 @@
                         android:paddingHorizontal="3dp"
                         android:text="@string/haoke_quick_wii_preset"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/haoke_menu_chip_label"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -318,7 +318,7 @@
         android:id="@+id/menu_exit"
         style="@style/InGameMenuOption"
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="@dimen/haoke_menu_exit"
         android:layout_marginHorizontal="10dp"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="4dp"
@@ -335,7 +335,7 @@
         android:text="@string/emulation_exit"
         android:textAlignment="center"
         android:textColor="@color/haoke_console_danger"
-        android:textSize="14sp"
+        android:textSize="@dimen/haoke_menu_label"
         android:textStyle="bold" />
 
 </LinearLayout>

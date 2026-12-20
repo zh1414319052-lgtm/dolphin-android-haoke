@@ -37,7 +37,8 @@ class TaskViewModel : ViewModel() {
         override fun result() : Int { return result; }
     }
 
-    var cancelled = false
+    @Volatile var cancelled = false
+    @Volatile var resultText: String? = null
 
     private val state = MutableLiveData<State>(NotStartedState())
 
@@ -55,6 +56,7 @@ class TaskViewModel : ViewModel() {
 
     fun clear() {
         state.value = NotStartedState()
+        resultText = null
         cancelled = false
         onResultDismiss = null
     }

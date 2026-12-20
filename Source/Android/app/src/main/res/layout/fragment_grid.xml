@@ -28,7 +28,7 @@
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/shelf_carousel"
                 android:layout_width="match_parent"
-                android:layout_height="236dp"
+                android:layout_height="@dimen/haoke_shelf_height"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:overScrollMode="never" />
@@ -91,14 +91,14 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="17sp"
+                        android:textSize="@dimen/haoke_shelf_title"
                         android:textStyle="bold"
                         tools:text="塞尔达传说：天空之剑" />
 
                     <ImageButton
                         android:id="@+id/button_shelf_favorite"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="@dimen/haoke_favorite_size"
+                        android:layout_height="@dimen/haoke_favorite_size"
                         android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_console_circle_button"
                         android:contentDescription="@string/haoke_favorite_toggle"
@@ -157,7 +157,7 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="@color/haoke_console_ink"
-                            android:textSize="14sp"
+                            android:textSize="@dimen/haoke_shelf_spec"
                             android:textStyle="bold"
                             tools:text="RVZ" />
                     </LinearLayout>
@@ -190,7 +190,7 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="@color/haoke_console_ink"
-                            android:textSize="14sp"
+                            android:textSize="@dimen/haoke_shelf_spec"
                             android:textStyle="bold"
                             tools:text="3.42 GB" />
                     </LinearLayout>
@@ -223,7 +223,7 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:textColor="@color/haoke_console_ink"
-                            android:textSize="14sp"
+                            android:textSize="@dimen/haoke_shelf_spec"
                             android:textStyle="bold"
                             tools:text="26.2 小时" />
                     </LinearLayout>
@@ -240,14 +240,14 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/haoke_console_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="@dimen/haoke_shelf_meta"
                     tools:text="Nintendo · SOUJ01" />
 
                 <!-- 浩科5：退出自动存档存在时显示“继续上次进度”快捷按钮 -->
                 <TextView
                     android:id="@+id/button_shelf_continue"
                     android:layout_width="match_parent"
-                    android:layout_height="32dp"
+                    android:layout_height="@dimen/haoke_continue_height"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_console_region_pill"
                     android:clickable="true"
@@ -256,7 +256,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/haoke_shelf_continue_autosave"
                     android:textColor="@color/haoke_console_gc_indigo"
-                    android:textSize="12.5sp"
+                    android:textSize="@dimen/haoke_continue_size"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -270,7 +270,7 @@
                     <LinearLayout
                         android:id="@+id/button_shelf_launch"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="@dimen/haoke_shelf_action_height"
                         android:layout_marginEnd="10dp"
                         android:layout_weight="1.35"
                         android:background="@drawable/bg_console_btn_primary"
@@ -295,14 +295,14 @@
                             android:includeFontPadding="false"
                             android:text="@string/haoke_shelf_launch"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="14.5sp"
+                            android:textSize="@dimen/haoke_launch_text"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/button_shelf_properties"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="@dimen/haoke_shelf_action_height"
                         android:layout_weight="1"
                         android:background="@drawable/bg_console_btn_secondary"
                         android:clickable="true"
@@ -311,7 +311,7 @@
                         android:includeFontPadding="false"
                         android:text="@string/haoke_shelf_properties"
                         android:textColor="@color/haoke_console_ink"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/haoke_shelf_properties_text"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -369,8 +369,8 @@
 
                 <ImageView
                     android:id="@+id/empty_state_icon"
-                    android:layout_width="88dp"
-                    android:layout_height="88dp"
+                    android:layout_width="@dimen/haoke_empty_icon"
+                    android:layout_height="@dimen/haoke_empty_icon"
                     android:importantForAccessibility="no"
                     app:srcCompat="@drawable/ic_console_disc_empty" />
 
@@ -382,7 +382,7 @@
                     android:gravity="center"
                     android:text="@string/game_list_empty_title"
                     android:textColor="@color/haoke_console_ink"
-                    android:textSize="21sp"
+                    android:textSize="@dimen/haoke_empty_title"
                     android:textStyle="bold" />
 
                 <TextView
@@ -395,12 +395,12 @@
                     android:maxWidth="440dp"
                     android:text="@string/game_list_empty_body"
                     android:textColor="@color/haoke_console_muted"
-                    android:textSize="13.5sp" />
+                    android:textSize="@dimen/haoke_empty_desc" />
 
                 <LinearLayout
                     android:id="@+id/empty_state_action"
                     android:layout_width="match_parent"
-                    android:layout_height="50dp"
+                    android:layout_height="@dimen/haoke_add_height"
                     android:layout_marginTop="22dp"
                     android:background="@drawable/bg_console_btn_primary"
                     android:clickable="true"

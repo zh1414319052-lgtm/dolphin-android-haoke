@@ -17,7 +17,7 @@ class TaskCompleteDialog : DialogFragment() {
         viewModel = ViewModelProvider(requireActivity())[TaskViewModel::class.java]
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setMessage(requireArguments().getInt(KEY_MESSAGE))
+            .setMessage(viewModel.resultText ?: getString(requireArguments().getInt(KEY_MESSAGE)))
             .setPositiveButton(android.R.string.ok, null)
         return dialog.create()
     }

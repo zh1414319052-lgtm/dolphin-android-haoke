@@ -7,6 +7,14 @@
         android:title="@string/emulation_edit_layout"/>
 
     <item
+        android:id="@+id/menu_haoke_motion_keys"
+        android:title="@string/haoke_motion_keys"/>
+
+    <item
+        android:id="@+id/menu_haoke_probe"
+        android:title="@string/haoke_probe_title"/>
+
+    <item
         android:id="@+id/menu_emulation_toggle_controls"
         android:title="@string/emulation_toggle_controls"/>
 

@@ -115,6 +115,13 @@ object FileBrowserHelper {
             extension = getExtension(ContentHandler.getDisplayName(uri), false)
         }
 
+        if (validExtensions == GAME_LIKE_EXTENSIONS &&
+            extension?.lowercase(Locale.ROOT) in setOf("zip", "rar", "7z", "001")) {
+            MaterialAlertDialogBuilder(context).setMessage(R.string.haoke_scan_packed)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+
         if (extension != null && validExtensions.contains(extension.lowercase(Locale.ENGLISH))) {
             runnable.run()
             return

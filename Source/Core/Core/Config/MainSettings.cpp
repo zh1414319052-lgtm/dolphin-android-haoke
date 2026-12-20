@@ -281,8 +281,8 @@ const Info<DiscIO::Region> MAIN_FALLBACK_REGION{{System::Main, "Core", "Fallback
                                                 GetDefaultRegion()};
 const Info<bool> MAIN_AUTO_DISC_CHANGE{{System::Main, "Core", "AutoDiscChange"}, false};
 const Info<bool> MAIN_ALLOW_SD_WRITES{{System::Main, "Core", "WiiSDCardAllowWrites"}, true};
-#ifdef ANDROID
-// Haoke build: enable savestates by default on Android so in-game menu & quick Save/Load work out of the box.
+#if defined(ANDROID) || defined(_WIN32)
+// Haoke build: enable savestates by default on Android & Windows so in-game menu & quick Save/Load work out of the box.
 const Info<bool> MAIN_ENABLE_SAVESTATES{{System::Main, "Core", "EnableSaveStates"}, true};
 #else
 const Info<bool> MAIN_ENABLE_SAVESTATES{{System::Main, "Core", "EnableSaveStates"}, false};

@@ -19,7 +19,6 @@ class ActionViewHolder(binding: ListItemSubmenuBinding) : CheatItemViewHolder(bi
     private lateinit var activity: CheatsActivity
     private lateinit var viewModel: CheatsViewModel
     private var string = 0
-    private var position = 0
 
     init {
         mName = binding.textSettingName
@@ -30,22 +29,23 @@ class ActionViewHolder(binding: ListItemSubmenuBinding) : CheatItemViewHolder(bi
         this.activity = activity
         viewModel = ViewModelProvider(this.activity)[CheatsViewModel::class.java]
         string = item.string
-        this.position = position
         mName.setText(string)
     }
 
     override fun onClick(root: View) {
-        when(string) {
+        if (viewModel.rows.getOrNull(bindingAdapterPosition)?.string != string) return
+        if (!activity.canChangeCheat()) return
+        when (string) {
             R.string.cheats_add_ar -> {
-                viewModel.startAddingCheat(ARCheat(), position)
+                viewModel.startAddingCheat(ARCheat())
                 viewModel.openDetailsView()
             }
             R.string.cheats_add_gecko -> {
-                viewModel.startAddingCheat(GeckoCheat(), position)
+                viewModel.startAddingCheat(GeckoCheat())
                 viewModel.openDetailsView()
             }
             R.string.cheats_add_patch -> {
-                viewModel.startAddingCheat(PatchCheat(), position)
+                viewModel.startAddingCheat(PatchCheat())
                 viewModel.openDetailsView()
             }
             R.string.cheats_download_gecko -> activity.downloadGeckoCodes()
